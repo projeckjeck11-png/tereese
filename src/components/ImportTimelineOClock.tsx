@@ -231,24 +231,24 @@ function TimelineVisualization({
           label: totalDurationMins.toString()
         });
       }
-      return <div key={head.id} className="bg-gradient-to-b from-card to-card/80 rounded-xl p-4 shadow-lg border border-border/50 backdrop-blur-sm">
+      return <div key={head.id} className="bg-gradient-to-b from-card to-card/80 rounded-xl p-3 shadow-lg border border-border/50 backdrop-blur-sm">
             {/* Compact Header */}
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2">
                 <div>
                   <h3 className="text-sm font-semibold text-foreground tracking-tight">{head.name}</h3>
-                  <p className="text-xs text-muted-foreground">{head.startTime} – {head.endTime}</p>
+                  <p className="text-[10px] text-muted-foreground">{head.startTime} – {head.endTime}</p>
                 </div>
               </div>
-              {totalCutoffMins > 0 && <div className="px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/20">
-                  <span className="text-xs font-medium text-rose-400">-{formatDuration(totalCutoffMins)}</span>
+              {totalCutoffMins > 0 && <div className="px-2 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/20">
+                  <span className="text-[10px] font-medium text-rose-400">-{formatDuration(totalCutoffMins)}</span>
                 </div>}
             </div>
 
             {/* Timeline Container - Maximized space */}
             <div className="relative">
               {/* Time markers - 30 min intervals from 0 */}
-              <div className="flex items-end mb-1.5 ml-14 mr-10">
+              <div className="flex items-end mb-1 ml-14 mr-10">
                 <div className="flex-1 relative h-4">
                   {timeMarkers.map((marker, idx) => {
                 const pct = marker.mins / totalDurationMins * 100;
