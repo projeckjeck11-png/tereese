@@ -279,7 +279,7 @@ function TimelineVisualization({
                       <p className="text-muted-foreground">Net: {formatDuration(netOperationalMins)} ({netOperationalMins} menit)</p>
                     </>
                   }>
-                    <div className="flex-1 h-6 bg-gradient-to-r from-primary/20 to-primary/10 rounded relative overflow-hidden border border-primary/20 cursor-pointer">
+                    <div className="h-6 bg-gradient-to-r from-primary/20 to-primary/10 rounded relative overflow-hidden border border-primary/20 cursor-pointer">
                       <div className="absolute inset-0 bg-gradient-to-r from-primary/30 to-primary/20" />
                       
                       {/* Cutoff overlays */}
@@ -322,7 +322,7 @@ function TimelineVisualization({
                           <p className="text-muted-foreground">Aktif: {formatDuration(slicedActiveMins)} ({slicedActiveMins} menit)</p>
                         </>
                       }>
-                        <div className="flex-1 h-5 relative cursor-pointer">
+                        <div className="h-5 relative cursor-pointer">
                           {slicedSegments.map(segment => <div key={segment.id} className="absolute top-0 bottom-0 bg-gradient-to-r from-emerald-500 to-emerald-400 rounded shadow-sm border border-emerald-500/30" style={{
                       left: `${Math.max(0, segment.left)}%`,
                       width: `${Math.max(segment.width, 0.5)}%`
@@ -354,7 +354,7 @@ function TimelineVisualization({
                           <p className="text-muted-foreground">Dipotong: {formatDuration(totalCutMins)} ({totalCutMins} menit)</p>
                         </>
                       }>
-                        <div className="flex-1 h-5 relative cursor-pointer">
+                        <div className="h-5 relative cursor-pointer">
                           {sub.intervals.map(interval => {
                       const intStart = timeToMinutes(interval.startTime);
                       const intEnd = timeToMinutes(interval.endTime);
