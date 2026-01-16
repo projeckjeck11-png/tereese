@@ -231,29 +231,25 @@ function TimelineVisualization({
           label: totalDurationMins.toString()
         });
       }
-      return <div key={head.id} className="bg-gradient-to-b from-card to-card/80 rounded-2xl p-8 shadow-lg border border-border/50 backdrop-blur-sm">
-            {/* Apple-style Header */}
-            <div className="flex items-center justify-between mb-8">
-              <div className="flex items-center gap-4">
-                
+      return <div key={head.id} className="bg-gradient-to-b from-card to-card/80 rounded-xl p-4 shadow-lg border border-border/50 backdrop-blur-sm">
+            {/* Compact Header */}
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
                 <div>
-                  <h3 className="text-lg font-semibold text-foreground tracking-tight">{head.name}</h3>
-                  <p className="text-sm text-muted-foreground">{head.startTime} – {head.endTime}</p>
+                  <h3 className="text-sm font-semibold text-foreground tracking-tight">{head.name}</h3>
+                  <p className="text-xs text-muted-foreground">{head.startTime} – {head.endTime}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                
-                {totalCutoffMins > 0 && <div className="px-4 py-2 rounded-full bg-rose-500/10 border border-rose-500/20">
-                    <span className="text-sm font-medium text-rose-400">-{formatDuration(totalCutoffMins)}</span>
-                  </div>}
-              </div>
+              {totalCutoffMins > 0 && <div className="px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/20">
+                  <span className="text-xs font-medium text-rose-400">-{formatDuration(totalCutoffMins)}</span>
+                </div>}
             </div>
 
             {/* Timeline Container - Maximized space */}
             <div className="relative">
               {/* Time markers - 30 min intervals from 0 */}
-              <div className="flex items-end mb-3 ml-24 mr-16">
-                <div className="flex-1 relative h-6">
+              <div className="flex items-end mb-1.5 ml-14 mr-10">
+                <div className="flex-1 relative h-4">
                   {timeMarkers.map((marker, idx) => {
                 const pct = marker.mins / totalDurationMins * 100;
                 const isFirst = idx === 0;
@@ -262,23 +258,23 @@ function TimelineVisualization({
                   left: `${pct}%`,
                   transform: isFirst ? 'translateX(0)' : isLast ? 'translateX(-100%)' : 'translateX(-50%)'
                 }}>
-                        <span className="text-[10px] font-semibold text-muted-foreground tabular-nums">
+                        <span className="text-[9px] font-medium text-muted-foreground tabular-nums">
                           {marker.label}
                         </span>
-                        <div className="w-px h-1.5 bg-border/60 mt-0.5" />
+                        <div className="w-px h-1 bg-border/60 mt-0.5" />
                       </div>;
               })}
                 </div>
               </div>
 
-              {/* Timeline Bars - Compact layout */}
-              <div className="space-y-2">
+              {/* Timeline Bars - Lean layout */}
+              <div className="space-y-1">
                 {/* Head channel bar */}
-                <div className="flex items-center gap-3">
-                  <div className="w-20 text-right pr-2 flex-shrink-0">
-                    <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Total</span>
+                <div className="flex items-center gap-2">
+                  <div className="w-12 text-right pr-1 flex-shrink-0">
+                    <span className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Total</span>
                   </div>
-                  <div className="flex-1 h-8 bg-gradient-to-r from-primary/20 to-primary/10 rounded-lg relative overflow-hidden border border-primary/20">
+                  <div className="flex-1 h-5 bg-gradient-to-r from-primary/20 to-primary/10 rounded relative overflow-hidden border border-primary/20">
                     <div className="absolute inset-0 bg-gradient-to-r from-primary/30 to-primary/20" />
                     
                     {/* Cutoff overlays */}
@@ -294,12 +290,12 @@ function TimelineVisualization({
                   }} />;
                 }))}
                   </div>
-                  <div className="w-14 text-right flex-shrink-0">
-                    <span className="text-xs font-semibold text-foreground tabular-nums">{formatDuration(netOperationalMins)}</span>
+                  <div className="w-10 text-right flex-shrink-0">
+                    <span className="text-[10px] font-semibold text-foreground tabular-nums">{formatDuration(netOperationalMins)}</span>
                   </div>
                 </div>
 
-                {/* Sub channel bars - Compact Apple style */}
+                {/* Sub channel bars - Lean style */}
                 {head.subChannels.filter(s => !s.isCutoff).map(sub => {
               const cutoffIntervals: CutoffInterval[] = cutoffSubs.flatMap(cs => cs.intervals.map(int => ({
                 startMins: timeToMinutes(int.startTime),
@@ -307,12 +303,12 @@ function TimelineVisualization({
               })));
               const slicedActiveMins = calculateSlicedDuration(sub.intervals, cutoffIntervals);
               const slicedSegments = getSlicedSegments(sub.intervals, cutoffIntervals, headStartMins, totalDurationMins);
-              return <div key={sub.id} className="flex items-center gap-3">
-                      <div className="w-20 text-right pr-2 flex-shrink-0">
-                        <span className="text-[10px] text-muted-foreground truncate block">{sub.name}</span>
+              return <div key={sub.id} className="flex items-center gap-2">
+                      <div className="w-12 text-right pr-1 flex-shrink-0">
+                        <span className="text-[9px] text-muted-foreground truncate block">{sub.name}</span>
                       </div>
-                      <div className="flex-1 h-6 bg-secondary/30 rounded-md relative overflow-hidden border border-border/30">
-                        {slicedSegments.map(segment => <div key={segment.id} className="absolute top-0.5 bottom-0.5 bg-gradient-to-r from-emerald-500 to-emerald-400 rounded" style={{
+                      <div className="flex-1 h-4 bg-secondary/30 rounded relative overflow-hidden border border-border/30">
+                        {slicedSegments.map(segment => <div key={segment.id} className="absolute top-0.5 bottom-0.5 bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-sm" style={{
                     left: `${Math.max(0, segment.left)}%`,
                     width: `${Math.max(segment.width, 0.5)}%`
                   }} />)}
@@ -331,64 +327,64 @@ function TimelineVisualization({
                     const intStart = timeToMinutes(interval.startTime);
                     const intEnd = timeToMinutes(interval.endTime);
                     return <div key={`markers-${interval.id}`}>
-                              <div className="absolute top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-white shadow border border-emerald-400" style={{
+                              <div className="absolute top-1/2 -translate-y-1/2 w-1 h-1 rounded-full bg-white shadow-sm border border-emerald-400" style={{
                         left: `${(intStart - headStartMins) / totalDurationMins * 100}%`
                       }} />
-                              <div className="absolute top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-white shadow border border-orange-400" style={{
+                              <div className="absolute top-1/2 -translate-y-1/2 w-1 h-1 rounded-full bg-white shadow-sm border border-orange-400" style={{
                         left: `${(intEnd - headStartMins) / totalDurationMins * 100}%`
                       }} />
                             </div>;
                   })}
                       </div>
-                      <div className="w-14 text-right flex-shrink-0">
-                        <span className="text-[10px] text-muted-foreground tabular-nums">{formatDuration(slicedActiveMins)}</span>
+                      <div className="w-10 text-right flex-shrink-0">
+                        <span className="text-[9px] text-muted-foreground tabular-nums">{formatDuration(slicedActiveMins)}</span>
                       </div>
                     </div>;
             })}
 
-                {/* Cutoff sub channels - Compact */}
+                {/* Cutoff sub channels - Lean */}
                 {showCutoff && cutoffSubs.map(sub => {
               const totalCutMins = sub.intervals.reduce((acc, int) => {
                 return acc + getDurationMinutes(int.startTime, int.endTime);
               }, 0);
-              return <div key={sub.id} className="flex items-center gap-3">
-                      <div className="w-20 text-right pr-2 flex items-center justify-end gap-1 flex-shrink-0">
-                        <Scissors className="w-2.5 h-2.5 text-rose-400" />
-                        <span className="text-[10px] text-rose-400 truncate">{sub.name}</span>
+              return <div key={sub.id} className="flex items-center gap-2">
+                      <div className="w-12 text-right pr-1 flex items-center justify-end gap-0.5 flex-shrink-0">
+                        <Scissors className="w-2 h-2 text-rose-400" />
+                        <span className="text-[9px] text-rose-400 truncate">{sub.name}</span>
                       </div>
-                      <div className="flex-1 h-6 bg-rose-500/10 rounded-md relative overflow-hidden border border-rose-500/20">
+                      <div className="flex-1 h-4 bg-rose-500/10 rounded relative overflow-hidden border border-rose-500/20">
                         {sub.intervals.map(interval => {
                     const intStart = timeToMinutes(interval.startTime);
                     const intEnd = timeToMinutes(interval.endTime);
                     const left = (intStart - headStartMins) / totalDurationMins * 100;
                     const width = (intEnd - intStart) / totalDurationMins * 100;
-                    return <div key={interval.id} className="absolute top-0.5 bottom-0.5 bg-gradient-to-r from-rose-500 to-rose-400 rounded" style={{
+                    return <div key={interval.id} className="absolute top-0.5 bottom-0.5 bg-gradient-to-r from-rose-500 to-rose-400 rounded-sm" style={{
                       left: `${Math.max(0, left)}%`,
                       width: `${Math.max(width, 0.5)}%`,
                       backgroundImage: 'repeating-linear-gradient(135deg, transparent, transparent 3px, rgba(255,255,255,0.2) 3px, rgba(255,255,255,0.2) 6px)'
                     }} />;
                   })}
                       </div>
-                      <div className="w-14 text-right flex-shrink-0">
-                        <span className="text-[10px] text-rose-400 tabular-nums">-{formatDuration(totalCutMins)}</span>
+                      <div className="w-10 text-right flex-shrink-0">
+                        <span className="text-[9px] text-rose-400 tabular-nums">-{formatDuration(totalCutMins)}</span>
                       </div>
                     </div>;
             })}
               </div>
 
               {/* Compact Legend */}
-              <div className="flex items-center gap-4 mt-4 pt-3 border-t border-border/20">
-                <div className="flex items-center gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded bg-gradient-to-r from-primary/40 to-primary/30" />
-                  <span className="text-[9px] text-muted-foreground">Total</span>
+              <div className="flex items-center gap-3 mt-2 pt-2 border-t border-border/20">
+                <div className="flex items-center gap-1">
+                  <div className="w-2 h-2 rounded-sm bg-gradient-to-r from-primary/40 to-primary/30" />
+                  <span className="text-[8px] text-muted-foreground">Total</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded bg-gradient-to-r from-emerald-500 to-emerald-400" />
-                  <span className="text-[9px] text-muted-foreground">Active</span>
+                <div className="flex items-center gap-1">
+                  <div className="w-2 h-2 rounded-sm bg-gradient-to-r from-emerald-500 to-emerald-400" />
+                  <span className="text-[8px] text-muted-foreground">Active</span>
                 </div>
-                {showCutoff && <div className="flex items-center gap-1.5">
-                    <div className="w-2.5 h-2.5 rounded bg-gradient-to-r from-rose-500 to-rose-400" />
-                    <span className="text-[9px] text-rose-400">Cutoff</span>
+                {showCutoff && <div className="flex items-center gap-1">
+                    <div className="w-2 h-2 rounded-sm bg-gradient-to-r from-rose-500 to-rose-400" />
+                    <span className="text-[8px] text-rose-400">Cutoff</span>
                   </div>}
               </div>
             </div>
