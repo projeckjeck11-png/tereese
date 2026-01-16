@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { X, Plus, Trash2, Eye, ChevronDown, ChevronRight, Download, Scissors } from 'lucide-react';
+import { X, Plus, Trash2, Eye, EyeOff, ChevronDown, ChevronRight, Download, Scissors } from 'lucide-react';
 import html2canvas from 'html2canvas';
 
 interface TimelineInterval {
@@ -60,7 +60,12 @@ function formatDuration(mins: number): string {
   return `${minutes}m`;
 }
 
-function TimelineVisualization({ headChannels }: { headChannels: ImportHeadChannel[] }) {
+interface TimelineVisualizationProps {
+  headChannels: ImportHeadChannel[];
+  showCutoff: boolean;
+}
+
+function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizationProps) {
   if (headChannels.length === 0) {
     return (
       <div className="text-center text-muted-foreground py-6 text-sm">
@@ -106,8 +111,8 @@ function TimelineVisualization({ headChannels }: { headChannels: ImportHeadChann
             <div className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-2">
               <span>Timeline: {head.name} ({formatDuration(netOperationalMins)})</span>
               {totalCutoffMins > 0 && (
-                <span className="text-rose-400 text-[10px]">
-                  (Cutoff: -{formatDuration(totalCutoffMins)})
+                <span className="text-rose-300 text-[10px] font-medium bg-rose-500/20 px-1.5 py-0.5 rounded">
+                  Cutoff: -{formatDuration(totalCutoffMins)}
                 </span>
               )}
             </div>
@@ -156,8 +161,8 @@ function TimelineVisualization({ headChannels }: { headChannels: ImportHeadChann
                   <div className="flex-1 h-5 bg-primary/20 rounded relative overflow-hidden">
                     <div className="absolute top-0 left-0 h-full w-full bg-primary/40 rounded" />
 
-                    {/* Overlay cutoff sections on head bar */}
-                    {cutoffSubs.map(sub =>
+                    {/* Overlay cutoff sections on head bar - only show if showCutoff is true */}
+                    {showCutoff && cutoffSubs.map(sub =>
                       sub.intervals.map(interval => {
                         const intStart = timeToMinutes(interval.startTime);
                         const intEnd = timeToMinutes(interval.endTime);
@@ -166,11 +171,11 @@ function TimelineVisualization({ headChannels }: { headChannels: ImportHeadChann
                         return (
                           <div
                             key={interval.id}
-                            className="absolute top-0 h-full bg-rose-500/40 rounded-sm"
+                            className="absolute top-0 h-full bg-rose-500/50 rounded-sm"
                             style={{
                               left: `${Math.max(0, left)}%`,
                               width: `${Math.max(width, 0.5)}%`,
-                              backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(255,255,255,0.1) 2px, rgba(255,255,255,0.1) 4px)'
+                              backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(255,255,255,0.15) 2px, rgba(255,255,255,0.15) 4px)'
                             }}
                             title={`Cutoff: ${interval.startTime} → ${interval.endTime}`}
                           />
@@ -238,16 +243,16 @@ function TimelineVisualization({ headChannels }: { headChannels: ImportHeadChann
                   );
                 })}
 
-                {/* Cutoff sub channels */}
-                {cutoffSubs.map((sub) => {
+                {/* Cutoff sub channels - only show if showCutoff is true */}
+                {showCutoff && cutoffSubs.map((sub) => {
                   const totalCutMins = sub.intervals.reduce((acc, int) => {
                     return acc + getDurationMinutes(int.startTime, int.endTime);
                   }, 0);
 
                   return (
                     <div key={sub.id} className="flex items-center gap-2">
-                      <div className="w-24 text-[10px] text-rose-400 truncate flex-shrink-0 pl-3 flex items-center gap-1">
-                        <Scissors className="w-2.5 h-2.5" />
+                      <div className="w-24 text-[10px] text-rose-200 font-medium truncate flex-shrink-0 pl-3 flex items-center gap-1">
+                        <Scissors className="w-2.5 h-2.5 text-rose-400" />
                         {sub.name}
                       </div>
                       <div className="flex-1 h-4 bg-rose-500/20 rounded relative overflow-hidden">
@@ -260,18 +265,18 @@ function TimelineVisualization({ headChannels }: { headChannels: ImportHeadChann
                           return (
                             <div
                               key={interval.id}
-                              className="absolute top-0 h-full bg-rose-500/70 rounded-sm"
+                              className="absolute top-0 h-full bg-rose-500/80 rounded-sm"
                               style={{
                                 left: `${Math.max(0, left)}%`,
                                 width: `${Math.max(width, 0.5)}%`,
-                                backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(255,255,255,0.2) 2px, rgba(255,255,255,0.2) 4px)'
+                                backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(255,255,255,0.25) 2px, rgba(255,255,255,0.25) 4px)'
                               }}
                               title={`Cutoff: ${interval.startTime} → ${interval.endTime}`}
                             />
                           );
                         })}
                       </div>
-                      <div className="w-14 text-[10px] text-rose-400 text-right flex-shrink-0">
+                      <div className="w-14 text-[10px] text-rose-200 font-medium text-right flex-shrink-0">
                         -{formatDuration(totalCutMins)}
                       </div>
                     </div>
@@ -293,15 +298,17 @@ function TimelineVisualization({ headChannels }: { headChannels: ImportHeadChann
                   <div className="w-1.5 h-1.5 bg-orange-500 rounded-full" />
                   <span>Pause</span>
                 </div>
-                <div className="flex items-center gap-1">
-                  <div
-                    className="w-2 h-2 bg-rose-500/70 rounded-sm"
-                    style={{
-                      backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 1px, rgba(255,255,255,0.3) 1px, rgba(255,255,255,0.3) 2px)'
-                    }}
-                  />
-                  <span>Cutoff</span>
-                </div>
+                {showCutoff && (
+                  <div className="flex items-center gap-1">
+                    <div
+                      className="w-2 h-2 bg-rose-500/80 rounded-sm"
+                      style={{
+                        backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 1px, rgba(255,255,255,0.3) 1px, rgba(255,255,255,0.3) 2px)'
+                      }}
+                    />
+                    <span className="text-rose-200">Cutoff</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -314,6 +321,7 @@ function TimelineVisualization({ headChannels }: { headChannels: ImportHeadChann
 export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
   const [headChannels, setHeadChannels] = useState<ImportHeadChannel[]>([]);
   const [showVisualization, setShowVisualization] = useState(false);
+  const [showCutoffVisual, setShowCutoffVisual] = useState(false); // Default: hide cutoff visual
   const [isExporting, setIsExporting] = useState(false);
   const visualizationRef = useRef<HTMLDivElement>(null);
 
@@ -583,7 +591,7 @@ export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
                 <div className="text-[10px] text-muted-foreground flex items-center gap-1">
                   <span className="font-medium text-foreground">{formatDuration(summary.netMins)}</span>
                   {summary.cutoffMins > 0 && (
-                    <span className="text-rose-400">(-{formatDuration(summary.cutoffMins)})</span>
+                    <span className="text-rose-300 bg-rose-500/20 px-1.5 py-0.5 rounded">(-{formatDuration(summary.cutoffMins)})</span>
                   )}
                 </div>
 
@@ -736,11 +744,11 @@ export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
                           type="text"
                           value={sub.name}
                           onChange={(e) => updateSubChannel(head.id, sub.id, { name: e.target.value })}
-                          className="flex-1 bg-transparent text-xs text-rose-300 font-medium border-none focus:outline-none focus:ring-0"
-                          placeholder="Cutoff Name"
+                          className="flex-1 bg-transparent text-xs text-rose-100 font-medium border-none focus:outline-none focus:ring-0 placeholder:text-rose-400/60"
+                          placeholder="Nama Cutoff (misal: Istirahat, Meeting)"
                         />
 
-                        <span className="text-[10px] text-rose-400 font-medium px-2 py-0.5 rounded-full bg-rose-500/20">
+                        <span className="text-[10px] text-rose-100 font-medium px-2 py-0.5 rounded-full bg-rose-500/30 border border-rose-400/40">
                           Non-Operational
                         </span>
 
@@ -758,7 +766,7 @@ export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
                           {/* Add Cutoff Interval Button */}
                           <button
                             onClick={() => addInterval(head.id, sub.id)}
-                            className="flex items-center gap-1 px-2 py-0.5 text-[10px] text-rose-400 hover:text-rose-300 hover:bg-rose-500/20 rounded transition-colors"
+                            className="flex items-center gap-1 px-2 py-0.5 text-[10px] text-rose-200 hover:text-rose-100 hover:bg-rose-500/30 rounded transition-colors"
                           >
                             <Plus className="w-2.5 h-2.5" />
                             Add Cutoff Time
@@ -767,37 +775,37 @@ export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
                           {/* Cutoff Intervals */}
                           {sub.intervals.map((interval, idx) => (
                             <div key={interval.id} className="flex items-center gap-2 text-[10px]">
-                              <span className="text-rose-400 w-4">{idx + 1}.</span>
+                              <span className="text-rose-200 w-4">{idx + 1}.</span>
 
                               <div className="flex items-center gap-1">
-                                <span className="text-rose-400">✂</span>
+                                <span className="text-rose-300">✂</span>
                                 <input
                                   type="time"
                                   value={interval.startTime}
                                   onChange={(e) => updateInterval(head.id, sub.id, interval.id, { startTime: e.target.value })}
-                                  className="bg-rose-500/20 border border-rose-500/30 rounded px-1.5 py-0.5 text-[10px] text-rose-300 focus:outline-none focus:ring-1 focus:ring-rose-500/50"
+                                  className="bg-rose-500/30 border border-rose-400/50 rounded px-1.5 py-0.5 text-[10px] text-rose-100 focus:outline-none focus:ring-1 focus:ring-rose-400/60"
                                 />
                               </div>
 
-                              <span className="text-rose-400">→</span>
+                              <span className="text-rose-300">→</span>
 
                               <div className="flex items-center gap-1">
-                                <span className="text-rose-400">✂</span>
+                                <span className="text-rose-300">✂</span>
                                 <input
                                   type="time"
                                   value={interval.endTime}
                                   onChange={(e) => updateInterval(head.id, sub.id, interval.id, { endTime: e.target.value })}
-                                  className="bg-rose-500/20 border border-rose-500/30 rounded px-1.5 py-0.5 text-[10px] text-rose-300 focus:outline-none focus:ring-1 focus:ring-rose-500/50"
+                                  className="bg-rose-500/30 border border-rose-400/50 rounded px-1.5 py-0.5 text-[10px] text-rose-100 focus:outline-none focus:ring-1 focus:ring-rose-400/60"
                                 />
                               </div>
 
-                              <span className="text-rose-400 font-medium">
+                              <span className="text-rose-200 font-medium">
                                 (-{formatDuration(getDurationMinutes(interval.startTime, interval.endTime))})
                               </span>
 
                               <button
                                 onClick={() => deleteInterval(head.id, sub.id, interval.id)}
-                                className="w-4 h-4 rounded-full hover:bg-rose-500/30 text-rose-400 hover:text-rose-300 flex items-center justify-center transition-colors ml-auto"
+                                className="w-4 h-4 rounded-full hover:bg-rose-500/40 text-rose-300 hover:text-rose-100 flex items-center justify-center transition-colors ml-auto"
                               >
                                 <X className="w-2.5 h-2.5" />
                               </button>
@@ -805,7 +813,7 @@ export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
                           ))}
 
                           {sub.intervals.length === 0 && (
-                            <div className="text-[10px] text-rose-400/70 italic pl-4">
+                            <div className="text-[10px] text-rose-200/80 italic pl-4">
                               Tambahkan waktu cutoff untuk mengurangi durasi dari Head.
                             </div>
                           )}
@@ -860,11 +868,34 @@ export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
       {/* Visualization */}
       {showVisualization && hasData && (
         <div className="mt-4 pt-4 border-t border-border">
-          <h4 className="text-xs font-medium text-muted-foreground mb-3 uppercase tracking-wider">
-            Timeline Visualization
-          </h4>
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              Timeline Visualization
+            </h4>
+            {/* Cutoff Show/Hide Toggle */}
+            <button
+              onClick={() => setShowCutoffVisual(!showCutoffVisual)}
+              className={`flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-medium rounded-full transition-all ${
+                showCutoffVisual
+                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30'
+                  : 'bg-muted text-muted-foreground border border-border hover:bg-muted/80'
+              }`}
+            >
+              {showCutoffVisual ? (
+                <>
+                  <Eye className="w-3 h-3" />
+                  Cutoff Visible
+                </>
+              ) : (
+                <>
+                  <EyeOff className="w-3 h-3" />
+                  Cutoff Hidden
+                </>
+              )}
+            </button>
+          </div>
           <div ref={visualizationRef} className="p-4 bg-background rounded-lg">
-            <TimelineVisualization headChannels={headChannels} />
+            <TimelineVisualization headChannels={headChannels} showCutoff={showCutoffVisual} />
           </div>
         </div>
       )}
