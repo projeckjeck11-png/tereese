@@ -1,6 +1,5 @@
 import { useState, useRef } from 'react';
-import { X, Plus, Trash2, Eye, EyeOff, ChevronDown, ChevronRight, Download, Scissors, FileSpreadsheet } from 'lucide-react';
-import html2canvas from 'html2canvas';
+import { X, Plus, Trash2, Eye, EyeOff, ChevronDown, ChevronRight, Scissors, FileSpreadsheet, Clock } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
 interface TimelineInterval {
@@ -165,14 +164,14 @@ interface TimelineVisualizationProps {
 function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizationProps) {
   if (headChannels.length === 0) {
     return (
-      <div className="text-center text-muted-foreground py-6 text-sm">
+      <div className="text-center text-muted-foreground py-12 text-sm">
         Tambahkan Head Channel untuk melihat visualisasi
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {headChannels.map((head) => {
         const headStartMins = timeToMinutes(head.startTime);
         const headEndMins = timeToMinutes(head.endTime);
@@ -191,58 +190,58 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
         // Net operational duration
         const netOperationalMins = totalDurationMins - totalCutoffMins;
 
-        // Generate time markers - adaptive interval based on duration
-        const timeMarkers: { mins: number; label: string }[] = [];
-        // Use larger intervals for longer durations to prevent overlapping
-        const markerInterval = totalDurationMins > 300 ? 60 : totalDurationMins > 180 ? 45 : 30;
-        const maxMarkers = 8; // Limit markers to prevent overlap
-        const actualInterval = Math.max(markerInterval, Math.ceil(totalDurationMins / maxMarkers));
-        
-        for (let i = 0; i <= totalDurationMins; i += actualInterval) {
-          const hours = Math.floor(i / 60);
-          const mins = i % 60;
-          const label = hours > 0 ? `${hours}h${mins > 0 ? mins + 'm' : ''}` : `${i}m`;
-          timeMarkers.push({ mins: i, label });
+        // Generate time markers - FIXED 30 minute intervals
+        const timeMarkers: { mins: number; time: string }[] = [];
+        for (let mins = 0; mins <= totalDurationMins; mins += 30) {
+          const actualTime = headStartMins + mins;
+          timeMarkers.push({ 
+            mins, 
+            time: minutesToTime(actualTime)
+          });
         }
-        // Add final marker if not close to last one
-        const lastMarker = timeMarkers[timeMarkers.length - 1];
-        if (lastMarker && totalDurationMins - lastMarker.mins > actualInterval / 2) {
-          const hours = Math.floor(totalDurationMins / 60);
-          const mins = totalDurationMins % 60;
-          const label = hours > 0 ? `${hours}h${mins > 0 ? mins + 'm' : ''}` : `${totalDurationMins}m`;
-          timeMarkers.push({ mins: totalDurationMins, label });
+        // Add final marker if not on 30min boundary
+        if (totalDurationMins % 30 !== 0) {
+          timeMarkers.push({ 
+            mins: totalDurationMins, 
+            time: minutesToTime(headEndMins)
+          });
         }
 
         return (
-          <div key={head.id} className="bg-card border border-border rounded-xl p-6 mb-6">
-            {/* Header */}
-            <div className="text-base font-semibold text-foreground mb-4 flex items-center gap-4 flex-wrap">
-              <span className="text-primary flex items-center gap-2">
-                <span className="text-lg">📌</span>
-                {head.name}
-              </span>
-              <span className="text-muted-foreground text-sm">
-                ({head.startTime} → {head.endTime})
-              </span>
-              <span className="text-green-400 text-sm font-medium bg-green-500/10 px-3 py-1 rounded-full">
-                Net: {formatDuration(netOperationalMins)}
-              </span>
-              {totalCutoffMins > 0 && (
-                <span className="text-rose-300 text-sm font-medium bg-rose-500/20 px-3 py-1 rounded-full">
-                  Cutoff: -{formatDuration(totalCutoffMins)}
-                </span>
-              )}
+          <div 
+            key={head.id} 
+            className="bg-gradient-to-b from-card to-card/80 rounded-2xl p-8 shadow-lg border border-border/50 backdrop-blur-sm"
+          >
+            {/* Apple-style Header */}
+            <div className="flex items-center justify-between mb-8">
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Clock className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground tracking-tight">{head.name}</h3>
+                  <p className="text-sm text-muted-foreground">{head.startTime} – {head.endTime}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="px-4 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+                  <span className="text-sm font-medium text-emerald-400">{formatDuration(netOperationalMins)} net</span>
+                </div>
+                {totalCutoffMins > 0 && (
+                  <div className="px-4 py-2 rounded-full bg-rose-500/10 border border-rose-500/20">
+                    <span className="text-sm font-medium text-rose-400">-{formatDuration(totalCutoffMins)}</span>
+                  </div>
+                )}
+              </div>
             </div>
 
+            {/* Timeline Container */}
             <div className="relative">
-              {/* Time markers row */}
-              <div className="flex items-center gap-4 mb-3">
-                <div className="w-36 flex-shrink-0" />
-                <div className="flex-1 relative h-6">
+              {/* Time markers - 30 min intervals */}
+              <div className="flex items-end mb-2 ml-40 mr-20">
+                <div className="flex-1 relative h-8">
                   {timeMarkers.map((marker, idx) => {
-                    const pct = Math.min(100, Math.max(0, (marker.mins / totalDurationMins) * 100));
-                    
-                    // Position adjustment to prevent edge overflow
+                    const pct = (marker.mins / totalDurationMins) * 100;
                     const isFirst = idx === 0;
                     const isLast = idx === timeMarkers.length - 1;
                     
@@ -255,27 +254,27 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                           transform: isFirst ? 'translateX(0)' : isLast ? 'translateX(-100%)' : 'translateX(-50%)'
                         }}
                       >
-                        <div className="w-px h-2 bg-muted-foreground/30" />
-                        <span className="text-xs text-muted-foreground font-medium mt-0.5 whitespace-nowrap">
-                          {marker.label}
+                        <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
+                          {marker.time}
                         </span>
+                        <div className="w-px h-2 bg-border mt-1" />
                       </div>
                     );
                   })}
                 </div>
-                <div className="w-24 flex-shrink-0" />
               </div>
 
+              {/* Timeline Bars */}
               <div className="space-y-3">
                 {/* Head channel bar */}
                 <div className="flex items-center gap-4">
-                  <div className="w-36 text-sm font-medium text-foreground flex-shrink-0">
-                    {head.startTime} → {head.endTime}
+                  <div className="w-36 text-right pr-4">
+                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Total</span>
                   </div>
-                  <div className="flex-1 h-7 bg-primary/20 rounded-lg relative overflow-hidden">
-                    <div className="absolute top-0 left-0 h-full w-full bg-primary/40 rounded-lg" />
+                  <div className="flex-1 h-10 bg-gradient-to-r from-primary/20 to-primary/10 rounded-xl relative overflow-hidden border border-primary/20">
+                    <div className="absolute inset-0 bg-gradient-to-r from-primary/30 to-primary/20" />
                     
-                    {/* Overlay cutoff sections on head bar - only show if showCutoff is true */}
+                    {/* Cutoff overlays */}
                     {showCutoff && cutoffSubs.map(sub =>
                       sub.intervals.map(interval => {
                         const intStart = timeToMinutes(interval.startTime);
@@ -285,26 +284,24 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                         return (
                           <div
                             key={interval.id}
-                            className="absolute top-0 h-full bg-rose-500/60 rounded"
+                            className="absolute top-0 h-full bg-rose-500/50 backdrop-blur-sm"
                             style={{
                               left: `${Math.max(0, left)}%`,
                               width: `${Math.max(width, 0.5)}%`,
-                              backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 3px, rgba(255,255,255,0.2) 3px, rgba(255,255,255,0.2) 6px)'
+                              backgroundImage: 'repeating-linear-gradient(135deg, transparent, transparent 4px, rgba(255,255,255,0.1) 4px, rgba(255,255,255,0.1) 8px)'
                             }}
-                            title={`Cutoff: ${interval.startTime} → ${interval.endTime}`}
                           />
                         );
                       })
                     )}
                   </div>
-                  <div className="w-24 text-sm text-foreground font-semibold text-right flex-shrink-0">
-                    {formatDuration(netOperationalMins)}
+                  <div className="w-16 text-right">
+                    <span className="text-sm font-semibold text-foreground tabular-nums">{formatDuration(netOperationalMins)}</span>
                   </div>
                 </div>
 
-                {/* Sub channel bars (excluding cutoff) - with cutoff slicing */}
+                {/* Sub channel bars - Apple style */}
                 {head.subChannels.filter(s => !s.isCutoff).map((sub) => {
-                  // Get all cutoff intervals for this head
                   const cutoffIntervals: CutoffInterval[] = cutoffSubs.flatMap(cs =>
                     cs.intervals.map(int => ({
                       startMins: timeToMinutes(int.startTime),
@@ -312,10 +309,7 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                     }))
                   );
 
-                  // Calculate sliced active time
                   const slicedActiveMins = calculateSlicedDuration(sub.intervals, cutoffIntervals);
-
-                  // Get visual segments after slicing
                   const slicedSegments = getSlicedSegments(
                     sub.intervals,
                     cutoffIntervals,
@@ -325,65 +319,59 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
 
                   return (
                     <div key={sub.id} className="flex items-center gap-4">
-                      <div className="w-36 text-sm text-muted-foreground flex-shrink-0 pl-5">
-                        └ {sub.name}
+                      <div className="w-36 text-right pr-4">
+                        <span className="text-xs text-muted-foreground">{sub.name}</span>
                       </div>
-                      <div className="flex-1 h-6 bg-secondary/50 rounded-lg relative overflow-hidden">
-                        {/* Sliced interval bars */}
+                      <div className="flex-1 h-8 bg-secondary/30 rounded-lg relative overflow-hidden border border-border/30">
                         {slicedSegments.map((segment) => (
                           <div
                             key={segment.id}
-                            className="absolute top-0 h-full bg-green-500/80 rounded"
+                            className="absolute top-1 bottom-1 bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-md shadow-sm"
                             style={{ left: `${Math.max(0, segment.left)}%`, width: `${Math.max(segment.width, 0.5)}%` }}
-                            title={`${segment.startTime} → ${segment.endTime}`}
                           />
                         ))}
 
-                        {/* Cutoff overlay on sub-channel (striped pattern to show cut areas) */}
                         {showCutoff && cutoffIntervals.map((cutoff, idx) => {
                           const left = ((cutoff.startMins - headStartMins) / totalDurationMins) * 100;
                           const width = ((cutoff.endMins - cutoff.startMins) / totalDurationMins) * 100;
                           return (
                             <div
                               key={`cutoff-overlay-${idx}`}
-                              className="absolute top-0 h-full bg-rose-500/40 rounded"
+                              className="absolute top-0 h-full bg-rose-500/30"
                               style={{
                                 left: `${Math.max(0, left)}%`,
                                 width: `${Math.max(width, 0.5)}%`,
-                                backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 3px, rgba(255,100,100,0.4) 3px, rgba(255,100,100,0.4) 6px)'
+                                backgroundImage: 'repeating-linear-gradient(135deg, transparent, transparent 4px, rgba(255,100,100,0.3) 4px, rgba(255,100,100,0.3) 8px)'
                               }}
                             />
                           );
                         })}
 
-                        {/* Start/end markers for original intervals */}
                         {sub.intervals.map((interval) => {
                           const intStart = timeToMinutes(interval.startTime);
                           const intEnd = timeToMinutes(interval.endTime);
                           return (
                             <div key={`markers-${interval.id}`}>
                               <div
-                                className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border-2 border-background bg-green-400 shadow-sm"
+                                className="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-white shadow-md border border-emerald-400"
                                 style={{ left: `${((intStart - headStartMins) / totalDurationMins) * 100}%` }}
-                                title={`▶ Start @${interval.startTime}`}
                               />
                               <div
-                                className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border-2 border-background bg-orange-400 shadow-sm"
+                                className="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-white shadow-md border border-orange-400"
                                 style={{ left: `${((intEnd - headStartMins) / totalDurationMins) * 100}%` }}
-                                title={`⏸ Pause @${interval.endTime}`}
                               />
                             </div>
                           );
                         })}
                       </div>
-                      <div className="w-24 text-sm text-muted-foreground text-right flex-shrink-0">
-                        {formatDuration(slicedActiveMins)}
+                      <div className="w-16 text-right">
+                        <span className="text-sm text-muted-foreground tabular-nums">{formatDuration(slicedActiveMins)}</span>
                       </div>
                     </div>
                   );
                 })}
 
-                {/* Cutoff sub channels - only show if showCutoff is true */}
+                {/* Cutoff sub channels */}
                 {showCutoff && cutoffSubs.map((sub) => {
                   const totalCutMins = sub.intervals.reduce((acc, int) => {
                     return acc + getDurationMinutes(int.startTime, int.endTime);
@@ -391,12 +379,11 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
 
                   return (
                     <div key={sub.id} className="flex items-center gap-4">
-                      <div className="w-36 text-sm text-rose-300 font-medium flex-shrink-0 pl-5 flex items-center gap-2">
-                        <Scissors className="w-4 h-4 text-rose-400" />
-                        {sub.name}
+                      <div className="w-36 text-right pr-4 flex items-center justify-end gap-2">
+                        <Scissors className="w-3 h-3 text-rose-400" />
+                        <span className="text-xs text-rose-400">{sub.name}</span>
                       </div>
-                      <div className="flex-1 h-6 bg-rose-500/20 rounded-lg relative overflow-hidden">
-                        {/* Cutoff interval bars */}
+                      <div className="flex-1 h-8 bg-rose-500/10 rounded-lg relative overflow-hidden border border-rose-500/20">
                         {sub.intervals.map((interval) => {
                           const intStart = timeToMinutes(interval.startTime);
                           const intEnd = timeToMinutes(interval.endTime);
@@ -405,52 +392,38 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                           return (
                             <div
                               key={interval.id}
-                              className="absolute top-0 h-full bg-rose-500/80 rounded"
+                              className="absolute top-1 bottom-1 bg-gradient-to-r from-rose-500 to-rose-400 rounded-md"
                               style={{
                                 left: `${Math.max(0, left)}%`,
                                 width: `${Math.max(width, 0.5)}%`,
-                                backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 3px, rgba(255,255,255,0.3) 3px, rgba(255,255,255,0.3) 6px)'
+                                backgroundImage: 'repeating-linear-gradient(135deg, transparent, transparent 4px, rgba(255,255,255,0.2) 4px, rgba(255,255,255,0.2) 8px)'
                               }}
-                              title={`Cutoff: ${interval.startTime} → ${interval.endTime}`}
                             />
                           );
                         })}
                       </div>
-                      <div className="w-24 text-sm text-rose-300 font-semibold text-right flex-shrink-0">
-                        -{formatDuration(totalCutMins)}
+                      <div className="w-16 text-right">
+                        <span className="text-sm text-rose-400 tabular-nums">-{formatDuration(totalCutMins)}</span>
                       </div>
                     </div>
                   );
                 })}
               </div>
 
-              {/* Legend */}
-              <div className="flex items-center gap-6 mt-5 pt-4 border-t border-border/50 text-sm text-muted-foreground flex-wrap">
+              {/* Apple-style Legend */}
+              <div className="flex items-center gap-6 mt-6 pt-4 border-t border-border/30">
                 <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 bg-primary/40 rounded" />
-                  <span>Head Channel</span>
+                  <div className="w-3 h-3 rounded bg-gradient-to-r from-primary/40 to-primary/30" />
+                  <span className="text-xs text-muted-foreground">Total</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 bg-green-500/80 rounded" />
-                  <span>Active</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 bg-green-400 rounded-full border-2 border-background" />
-                  <span>Start</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 bg-orange-400 rounded-full border-2 border-background" />
-                  <span>Pause</span>
+                  <div className="w-3 h-3 rounded bg-gradient-to-r from-emerald-500 to-emerald-400" />
+                  <span className="text-xs text-muted-foreground">Active</span>
                 </div>
                 {showCutoff && (
                   <div className="flex items-center gap-2">
-                    <div
-                      className="w-4 h-4 bg-rose-500/80 rounded"
-                      style={{
-                        backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(255,255,255,0.3) 2px, rgba(255,255,255,0.3) 4px)'
-                      }}
-                    />
-                    <span className="text-rose-300">Cutoff</span>
+                    <div className="w-3 h-3 rounded bg-gradient-to-r from-rose-500 to-rose-400" />
+                    <span className="text-xs text-rose-400">Cutoff</span>
                   </div>
                 )}
               </div>
@@ -465,47 +438,8 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
 export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
   const [headChannels, setHeadChannels] = useState<ImportHeadChannel[]>([]);
   const [showVisualization, setShowVisualization] = useState(false);
-  const [showCutoffVisual, setShowCutoffVisual] = useState(false); // Default: hide cutoff visual
-  const [isExporting, setIsExporting] = useState(false);
+  const [showCutoffVisual, setShowCutoffVisual] = useState(false);
   const visualizationRef = useRef<HTMLDivElement>(null);
-
-  // Export visualization as PNG - Auto-fit content
-  const exportToPng = async () => {
-    if (!visualizationRef.current) return;
-
-    setIsExporting(true);
-    try {
-      // Get actual content dimensions
-      const element = visualizationRef.current;
-      const rect = element.getBoundingClientRect();
-      
-      // Add padding for better appearance
-      const padding = 40;
-      const contentWidth = Math.max(rect.width + padding * 2, 1200);
-      const contentHeight = Math.max(rect.height + padding * 2, 400);
-
-      const canvas = await html2canvas(element, {
-        scale: 2, // Higher resolution
-        backgroundColor: '#1a1a2e',
-        width: contentWidth,
-        height: contentHeight,
-        scrollX: 0,
-        scrollY: 0,
-        useCORS: true,
-        allowTaint: true,
-        logging: false,
-      });
-
-      const link = document.createElement('a');
-      link.download = `timeline-oclock-${Date.now()}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    } catch (error) {
-      console.error('Export failed:', error);
-    } finally {
-      setIsExporting(false);
-    }
-  };
 
   // Export to Excel with Raw and Cutoff-applied data - Professional format
   const exportToExcel = () => {
@@ -1182,52 +1116,46 @@ export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
 
       {/* Visualize Button */}
       {hasData && (
-        <div className="mt-4 pt-3 border-t border-border flex items-center gap-2 flex-wrap">
+        <div className="mt-6 pt-4 border-t border-border/50 flex items-center gap-3 flex-wrap">
           <button
             onClick={() => setShowVisualization(!showVisualization)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-accent text-accent-foreground rounded-lg text-xs font-medium hover:bg-accent/80 transition-colors"
+            className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-xl text-sm font-medium hover:opacity-90 transition-all shadow-lg shadow-primary/25"
           >
-            <Eye className="w-3.5 h-3.5" />
-            {showVisualization ? 'Sembunyikan' : 'Tampilkan'} Visualisasi
+            <Eye className="w-4 h-4" />
+            {showVisualization ? 'Hide' : 'Show'} Visualization
           </button>
 
           {showVisualization && (
-            <>
-              <button
-                onClick={exportToPng}
-                disabled={isExporting}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-green-600 text-white rounded-lg text-xs font-medium hover:bg-green-700 transition-colors disabled:opacity-50"
-              >
-                <Download className="w-3.5 h-3.5" />
-                {isExporting ? 'Exporting...' : 'Export PNG'}
-              </button>
-
-              <button
-                onClick={exportToExcel}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-medium hover:bg-blue-700 transition-colors"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5" />
-                Export Excel
-              </button>
-            </>
+            <button
+              onClick={exportToExcel}
+              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-xl text-sm font-medium hover:from-blue-700 hover:to-blue-600 transition-all shadow-lg shadow-blue-500/25"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              Export Excel
+            </button>
           )}
         </div>
       )}
 
-      {/* Visualization */}
+      {/* Visualization - Apple Style */}
       {showVisualization && hasData && (
-        <div className="mt-4 pt-4 border-t border-border">
-          <div className="flex items-center justify-between mb-4">
-            <h4 className="text-sm font-medium text-foreground">
-              📊 Timeline Visualization
-            </h4>
-            {/* Cutoff Show/Hide Toggle */}
+        <div className="mt-6 pt-6 border-t border-border/50">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Clock className="w-4 h-4 text-primary" />
+              </div>
+              <h4 className="text-base font-semibold text-foreground tracking-tight">
+                Timeline Visualization
+              </h4>
+            </div>
+            {/* Cutoff Toggle */}
             <button
               onClick={() => setShowCutoffVisual(!showCutoffVisual)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-full transition-all ${
                 showCutoffVisual
-                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30'
-                  : 'bg-muted text-muted-foreground border border-border hover:bg-muted/80'
+                  ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30 hover:bg-rose-500/25'
+                  : 'bg-secondary text-muted-foreground border border-border hover:bg-secondary/80'
               }`}
             >
               {showCutoffVisual ? (
@@ -1243,11 +1171,7 @@ export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
               )}
             </button>
           </div>
-          <div 
-            ref={visualizationRef} 
-            className="p-6 bg-card border border-border rounded-xl"
-            style={{ minWidth: '800px' }}
-          >
+          <div ref={visualizationRef}>
             <TimelineVisualization headChannels={headChannels} showCutoff={showCutoffVisual} />
           </div>
         </div>
