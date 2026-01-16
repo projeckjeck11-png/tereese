@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, RotateCcw, Play, Pause } from 'lucide-react';
 import { SubChannel } from '@/types';
-import { formatTimeShort } from '@/hooks/useStopwatch';
+import { formatTimeShort } from '@/lib/timeFormat';
 
 interface SubChannelCardProps {
   subChannel: SubChannel;
