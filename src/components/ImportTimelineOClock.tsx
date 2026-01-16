@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { X, Plus, Trash2, Eye, EyeOff, ChevronDown, ChevronRight, Scissors, FileSpreadsheet, Clock, Save, Upload } from 'lucide-react';
 import { toast } from 'sonner';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { CursorTooltip } from '@/components/CursorTooltip';
 import * as XLSX from 'xlsx';
 interface TimelineInterval {
   id: string;
@@ -245,7 +245,6 @@ function TimelineVisualization({
             </div>
 
             {/* Timeline Container - Maximized space */}
-            <TooltipProvider delayDuration={100}>
             <div className="relative">
               {/* Time markers - 30 min intervals from 0 */}
               <div className="flex items-end mb-0.5 ml-12 mr-8">
@@ -274,30 +273,29 @@ function TimelineVisualization({
                   <div className="w-10 text-right pr-1 flex-shrink-0">
                     <span className="text-[8px] font-semibold text-muted-foreground uppercase tracking-wider">Total</span>
                   </div>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <div className="flex-1 h-6 bg-gradient-to-r from-primary/20 to-primary/10 rounded relative overflow-hidden border border-primary/20 cursor-pointer">
-                        <div className="absolute inset-0 bg-gradient-to-r from-primary/30 to-primary/20" />
-                        
-                        {/* Cutoff overlays */}
-                        {showCutoff && cutoffSubs.map(sub => sub.intervals.map(interval => {
-                      const intStart = timeToMinutes(interval.startTime);
-                      const intEnd = timeToMinutes(interval.endTime);
-                      const left = (intStart - headStartMins) / totalDurationMins * 100;
-                      const width = (intEnd - intStart) / totalDurationMins * 100;
-                      return <div key={interval.id} className="absolute top-0 h-full bg-rose-500/50 backdrop-blur-sm" style={{
-                        left: `${Math.max(0, left)}%`,
-                        width: `${Math.max(width, 0.5)}%`,
-                        backgroundImage: 'repeating-linear-gradient(135deg, transparent, transparent 4px, rgba(255,255,255,0.1) 4px, rgba(255,255,255,0.1) 8px)'
-                      }} />;
-                    }))}
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent side="top" className="text-[10px]">
+                  <CursorTooltip content={
+                    <>
                       <p className="font-medium">{head.startTime} → {head.endTime}</p>
                       <p className="text-muted-foreground">Net: {formatDuration(netOperationalMins)} ({netOperationalMins} menit)</p>
-                    </TooltipContent>
-                  </Tooltip>
+                    </>
+                  }>
+                    <div className="flex-1 h-6 bg-gradient-to-r from-primary/20 to-primary/10 rounded relative overflow-hidden border border-primary/20 cursor-pointer">
+                      <div className="absolute inset-0 bg-gradient-to-r from-primary/30 to-primary/20" />
+                      
+                      {/* Cutoff overlays */}
+                      {showCutoff && cutoffSubs.map(sub => sub.intervals.map(interval => {
+                    const intStart = timeToMinutes(interval.startTime);
+                    const intEnd = timeToMinutes(interval.endTime);
+                    const left = (intStart - headStartMins) / totalDurationMins * 100;
+                    const width = (intEnd - intStart) / totalDurationMins * 100;
+                    return <div key={interval.id} className="absolute top-0 h-full bg-rose-500/50 backdrop-blur-sm" style={{
+                      left: `${Math.max(0, left)}%`,
+                      width: `${Math.max(width, 0.5)}%`,
+                      backgroundImage: 'repeating-linear-gradient(135deg, transparent, transparent 4px, rgba(255,255,255,0.1) 4px, rgba(255,255,255,0.1) 8px)'
+                    }} />;
+                  }))}
+                    </div>
+                  </CursorTooltip>
                   <div className="w-8 text-right flex-shrink-0">
                     <span className="text-[9px] font-semibold text-foreground tabular-nums">{formatDuration(netOperationalMins)}</span>
                   </div>
@@ -317,21 +315,20 @@ function TimelineVisualization({
                       <div className="w-10 text-right pr-1 flex-shrink-0">
                         <span className="text-[8px] text-muted-foreground truncate block">{sub.name}</span>
                       </div>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <div className="flex-1 h-5 relative cursor-pointer">
-                            {slicedSegments.map(segment => <div key={segment.id} className="absolute top-0 bottom-0 bg-gradient-to-r from-emerald-500 to-emerald-400 rounded shadow-sm border border-emerald-500/30" style={{
-                        left: `${Math.max(0, segment.left)}%`,
-                        width: `${Math.max(segment.width, 0.5)}%`
-                      }} />)}
-                          </div>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="text-[10px]">
+                      <CursorTooltip content={
+                        <>
                           <p className="font-medium">{sub.name}</p>
                           <p>{firstInt?.startTime || '-'} → {lastInt?.endTime || '-'}</p>
                           <p className="text-muted-foreground">Aktif: {formatDuration(slicedActiveMins)} ({slicedActiveMins} menit)</p>
-                        </TooltipContent>
-                      </Tooltip>
+                        </>
+                      }>
+                        <div className="flex-1 h-5 relative cursor-pointer">
+                          {slicedSegments.map(segment => <div key={segment.id} className="absolute top-0 bottom-0 bg-gradient-to-r from-emerald-500 to-emerald-400 rounded shadow-sm border border-emerald-500/30" style={{
+                      left: `${Math.max(0, segment.left)}%`,
+                      width: `${Math.max(segment.width, 0.5)}%`
+                    }} />)}
+                        </div>
+                      </CursorTooltip>
                       <div className="w-8 text-right flex-shrink-0">
                         <span className="text-[8px] text-muted-foreground tabular-nums">{formatDuration(slicedActiveMins)}</span>
                       </div>
@@ -350,28 +347,27 @@ function TimelineVisualization({
                         <Scissors className="w-2 h-2 text-rose-400" />
                         <span className="text-[8px] text-rose-400 truncate">{sub.name}</span>
                       </div>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <div className="flex-1 h-5 relative cursor-pointer">
-                            {sub.intervals.map(interval => {
-                        const intStart = timeToMinutes(interval.startTime);
-                        const intEnd = timeToMinutes(interval.endTime);
-                        const left = (intStart - headStartMins) / totalDurationMins * 100;
-                        const width = (intEnd - intStart) / totalDurationMins * 100;
-                        return <div key={interval.id} className="absolute top-0 bottom-0 bg-gradient-to-r from-rose-500 to-rose-400 rounded shadow-sm border border-rose-500/30" style={{
-                          left: `${Math.max(0, left)}%`,
-                          width: `${Math.max(width, 0.5)}%`,
-                          backgroundImage: 'repeating-linear-gradient(135deg, transparent, transparent 3px, rgba(255,255,255,0.2) 3px, rgba(255,255,255,0.2) 6px)'
-                        }} />;
-                      })}
-                          </div>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="text-[10px]">
+                      <CursorTooltip content={
+                        <>
                           <p className="font-medium text-rose-400">{sub.name} (Cutoff)</p>
                           <p>{firstCut?.startTime || '-'} → {lastCut?.endTime || '-'}</p>
                           <p className="text-muted-foreground">Dipotong: {formatDuration(totalCutMins)} ({totalCutMins} menit)</p>
-                        </TooltipContent>
-                      </Tooltip>
+                        </>
+                      }>
+                        <div className="flex-1 h-5 relative cursor-pointer">
+                          {sub.intervals.map(interval => {
+                      const intStart = timeToMinutes(interval.startTime);
+                      const intEnd = timeToMinutes(interval.endTime);
+                      const left = (intStart - headStartMins) / totalDurationMins * 100;
+                      const width = (intEnd - intStart) / totalDurationMins * 100;
+                      return <div key={interval.id} className="absolute top-0 bottom-0 bg-gradient-to-r from-rose-500 to-rose-400 rounded shadow-sm border border-rose-500/30" style={{
+                        left: `${Math.max(0, left)}%`,
+                        width: `${Math.max(width, 0.5)}%`,
+                        backgroundImage: 'repeating-linear-gradient(135deg, transparent, transparent 3px, rgba(255,255,255,0.2) 3px, rgba(255,255,255,0.2) 6px)'
+                      }} />;
+                    })}
+                        </div>
+                      </CursorTooltip>
                       <div className="w-8 text-right flex-shrink-0">
                         <span className="text-[8px] text-rose-400 tabular-nums">-{formatDuration(totalCutMins)}</span>
                       </div>
@@ -395,7 +391,6 @@ function TimelineVisualization({
                   </div>}
               </div>
             </div>
-            </TooltipProvider>
           </div>;
     })}
     </div>;
