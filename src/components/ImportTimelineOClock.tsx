@@ -242,9 +242,7 @@ function TimelineVisualization({
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <div className="px-4 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/20">
-                  <span className="text-sm font-medium text-emerald-400">{formatDuration(netOperationalMins)} net</span>
-                </div>
+                
                 {totalCutoffMins > 0 && <div className="px-4 py-2 rounded-full bg-rose-500/10 border border-rose-500/20">
                     <span className="text-sm font-medium text-rose-400">-{formatDuration(totalCutoffMins)}</span>
                   </div>}
