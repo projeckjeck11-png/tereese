@@ -191,71 +191,89 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
         // Net operational duration
         const netOperationalMins = totalDurationMins - totalCutoffMins;
 
-        // Generate time markers from 0m with 30m intervals
+        // Generate time markers - adaptive interval based on duration
         const timeMarkers: { mins: number; label: string }[] = [];
-        let accumulatedMins = 0;
-        for (let i = 0; i <= totalDurationMins; i += 30) {
-          timeMarkers.push({ mins: i, label: `${i}m` });
-          accumulatedMins = i;
+        // Use larger intervals for longer durations to prevent overlapping
+        const markerInterval = totalDurationMins > 300 ? 60 : totalDurationMins > 180 ? 45 : 30;
+        const maxMarkers = 8; // Limit markers to prevent overlap
+        const actualInterval = Math.max(markerInterval, Math.ceil(totalDurationMins / maxMarkers));
+        
+        for (let i = 0; i <= totalDurationMins; i += actualInterval) {
+          const hours = Math.floor(i / 60);
+          const mins = i % 60;
+          const label = hours > 0 ? `${hours}h${mins > 0 ? mins + 'm' : ''}` : `${i}m`;
+          timeMarkers.push({ mins: i, label });
         }
-        // Add final marker if not already at end
-        if (accumulatedMins < totalDurationMins) {
-          timeMarkers.push({ mins: totalDurationMins, label: `${totalDurationMins}m` });
+        // Add final marker if not close to last one
+        const lastMarker = timeMarkers[timeMarkers.length - 1];
+        if (lastMarker && totalDurationMins - lastMarker.mins > actualInterval / 2) {
+          const hours = Math.floor(totalDurationMins / 60);
+          const mins = totalDurationMins % 60;
+          const label = hours > 0 ? `${hours}h${mins > 0 ? mins + 'm' : ''}` : `${totalDurationMins}m`;
+          timeMarkers.push({ mins: totalDurationMins, label });
         }
 
         return (
-          <div key={head.id} className="bg-muted/30 rounded-lg p-4 mb-4">
-            <div className="text-sm font-medium text-foreground mb-3 flex items-center gap-3">
-              <span className="text-primary">📌 {head.name}</span>
-              <span className="text-muted-foreground">({formatDuration(netOperationalMins)} net)</span>
+          <div key={head.id} className="bg-card border border-border rounded-xl p-6 mb-6">
+            {/* Header */}
+            <div className="text-base font-semibold text-foreground mb-4 flex items-center gap-4 flex-wrap">
+              <span className="text-primary flex items-center gap-2">
+                <span className="text-lg">📌</span>
+                {head.name}
+              </span>
+              <span className="text-muted-foreground text-sm">
+                ({head.startTime} → {head.endTime})
+              </span>
+              <span className="text-green-400 text-sm font-medium bg-green-500/10 px-3 py-1 rounded-full">
+                Net: {formatDuration(netOperationalMins)}
+              </span>
               {totalCutoffMins > 0 && (
-                <span className="text-rose-300 text-xs font-medium bg-rose-500/20 px-2 py-1 rounded">
+                <span className="text-rose-300 text-sm font-medium bg-rose-500/20 px-3 py-1 rounded-full">
                   Cutoff: -{formatDuration(totalCutoffMins)}
                 </span>
               )}
             </div>
 
             <div className="relative">
-              {/* Time markers - starting from 0m with 30m intervals */}
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-32 flex-shrink-0" />
-                <div className="flex-1 relative h-5 text-[10px] text-muted-foreground">
+              {/* Time markers row */}
+              <div className="flex items-center gap-4 mb-3">
+                <div className="w-36 flex-shrink-0" />
+                <div className="flex-1 relative h-6">
                   {timeMarkers.map((marker, idx) => {
-                    const rawPct = (marker.mins / totalDurationMins) * 100;
-                    const pct = Math.min(100, Math.max(0, rawPct));
-
-                    const EDGE_PCT = 6;
-                    const isNearLeft = pct <= EDGE_PCT;
-                    const isNearRight = pct >= (100 - EDGE_PCT);
-
-                    const translateClass = isNearLeft
-                      ? 'translate-x-0'
-                      : isNearRight
-                        ? '-translate-x-full'
-                        : '-translate-x-1/2';
-
+                    const pct = Math.min(100, Math.max(0, (marker.mins / totalDurationMins) * 100));
+                    
+                    // Position adjustment to prevent edge overflow
+                    const isFirst = idx === 0;
+                    const isLast = idx === timeMarkers.length - 1;
+                    
                     return (
-                      <span
+                      <div
                         key={idx}
-                        className={`absolute ${translateClass} whitespace-nowrap font-medium`}
-                        style={{ left: `${pct}%` }}
+                        className="absolute flex flex-col items-center"
+                        style={{ 
+                          left: `${pct}%`,
+                          transform: isFirst ? 'translateX(0)' : isLast ? 'translateX(-100%)' : 'translateX(-50%)'
+                        }}
                       >
-                        {marker.label}
-                      </span>
+                        <div className="w-px h-2 bg-muted-foreground/30" />
+                        <span className="text-xs text-muted-foreground font-medium mt-0.5 whitespace-nowrap">
+                          {marker.label}
+                        </span>
+                      </div>
                     );
                   })}
                 </div>
-                <div className="w-20 flex-shrink-0" />
+                <div className="w-24 flex-shrink-0" />
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {/* Head channel bar */}
-                <div className="flex items-center gap-3">
-                  <div className="w-32 text-xs font-medium text-foreground flex-shrink-0 truncate">
+                <div className="flex items-center gap-4">
+                  <div className="w-36 text-sm font-medium text-foreground flex-shrink-0">
                     {head.startTime} → {head.endTime}
                   </div>
-                  <div className="flex-1 h-6 bg-primary/20 rounded relative overflow-hidden">
-                    <div className="absolute top-0 left-0 h-full w-full bg-primary/40 rounded" />
+                  <div className="flex-1 h-7 bg-primary/20 rounded-lg relative overflow-hidden">
+                    <div className="absolute top-0 left-0 h-full w-full bg-primary/40 rounded-lg" />
                     
                     {/* Overlay cutoff sections on head bar - only show if showCutoff is true */}
                     {showCutoff && cutoffSubs.map(sub =>
@@ -267,11 +285,11 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                         return (
                           <div
                             key={interval.id}
-                            className="absolute top-0 h-full bg-rose-500/50 rounded-sm"
+                            className="absolute top-0 h-full bg-rose-500/60 rounded"
                             style={{
                               left: `${Math.max(0, left)}%`,
                               width: `${Math.max(width, 0.5)}%`,
-                              backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(255,255,255,0.15) 2px, rgba(255,255,255,0.15) 4px)'
+                              backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 3px, rgba(255,255,255,0.2) 3px, rgba(255,255,255,0.2) 6px)'
                             }}
                             title={`Cutoff: ${interval.startTime} → ${interval.endTime}`}
                           />
@@ -279,7 +297,7 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                       })
                     )}
                   </div>
-                  <div className="w-20 text-xs text-foreground font-medium text-right flex-shrink-0">
+                  <div className="w-24 text-sm text-foreground font-semibold text-right flex-shrink-0">
                     {formatDuration(netOperationalMins)}
                   </div>
                 </div>
@@ -306,16 +324,16 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                   );
 
                   return (
-                    <div key={sub.id} className="flex items-center gap-3">
-                      <div className="w-32 text-xs text-muted-foreground truncate flex-shrink-0 pl-4">
+                    <div key={sub.id} className="flex items-center gap-4">
+                      <div className="w-36 text-sm text-muted-foreground flex-shrink-0 pl-5">
                         └ {sub.name}
                       </div>
-                      <div className="flex-1 h-5 bg-secondary/50 rounded relative overflow-hidden">
+                      <div className="flex-1 h-6 bg-secondary/50 rounded-lg relative overflow-hidden">
                         {/* Sliced interval bars */}
                         {slicedSegments.map((segment) => (
                           <div
                             key={segment.id}
-                            className="absolute top-0 h-full bg-green-500/70 rounded-sm"
+                            className="absolute top-0 h-full bg-green-500/80 rounded"
                             style={{ left: `${Math.max(0, segment.left)}%`, width: `${Math.max(segment.width, 0.5)}%` }}
                             title={`${segment.startTime} → ${segment.endTime}`}
                           />
@@ -328,11 +346,11 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                           return (
                             <div
                               key={`cutoff-overlay-${idx}`}
-                              className="absolute top-0 h-full bg-rose-500/30 rounded-sm"
+                              className="absolute top-0 h-full bg-rose-500/40 rounded"
                               style={{
                                 left: `${Math.max(0, left)}%`,
                                 width: `${Math.max(width, 0.5)}%`,
-                                backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(255,100,100,0.3) 2px, rgba(255,100,100,0.3) 4px)'
+                                backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 3px, rgba(255,100,100,0.4) 3px, rgba(255,100,100,0.4) 6px)'
                               }}
                             />
                           );
@@ -345,12 +363,12 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                           return (
                             <div key={`markers-${interval.id}`}>
                               <div
-                                className="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full border border-background bg-green-500"
+                                className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border-2 border-background bg-green-400 shadow-sm"
                                 style={{ left: `${((intStart - headStartMins) / totalDurationMins) * 100}%` }}
                                 title={`▶ Start @${interval.startTime}`}
                               />
                               <div
-                                className="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full border border-background bg-orange-500"
+                                className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border-2 border-background bg-orange-400 shadow-sm"
                                 style={{ left: `${((intEnd - headStartMins) / totalDurationMins) * 100}%` }}
                                 title={`⏸ Pause @${interval.endTime}`}
                               />
@@ -358,7 +376,7 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                           );
                         })}
                       </div>
-                      <div className="w-20 text-xs text-muted-foreground text-right flex-shrink-0">
+                      <div className="w-24 text-sm text-muted-foreground text-right flex-shrink-0">
                         {formatDuration(slicedActiveMins)}
                       </div>
                     </div>
@@ -372,12 +390,12 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                   }, 0);
 
                   return (
-                    <div key={sub.id} className="flex items-center gap-3">
-                      <div className="w-32 text-xs text-rose-200 font-medium truncate flex-shrink-0 pl-4 flex items-center gap-1">
-                        <Scissors className="w-3 h-3 text-rose-400" />
+                    <div key={sub.id} className="flex items-center gap-4">
+                      <div className="w-36 text-sm text-rose-300 font-medium flex-shrink-0 pl-5 flex items-center gap-2">
+                        <Scissors className="w-4 h-4 text-rose-400" />
                         {sub.name}
                       </div>
-                      <div className="flex-1 h-5 bg-rose-500/20 rounded relative overflow-hidden">
+                      <div className="flex-1 h-6 bg-rose-500/20 rounded-lg relative overflow-hidden">
                         {/* Cutoff interval bars */}
                         {sub.intervals.map((interval) => {
                           const intStart = timeToMinutes(interval.startTime);
@@ -387,18 +405,18 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                           return (
                             <div
                               key={interval.id}
-                              className="absolute top-0 h-full bg-rose-500/80 rounded-sm"
+                              className="absolute top-0 h-full bg-rose-500/80 rounded"
                               style={{
                                 left: `${Math.max(0, left)}%`,
                                 width: `${Math.max(width, 0.5)}%`,
-                                backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(255,255,255,0.25) 2px, rgba(255,255,255,0.25) 4px)'
+                                backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 3px, rgba(255,255,255,0.3) 3px, rgba(255,255,255,0.3) 6px)'
                               }}
                               title={`Cutoff: ${interval.startTime} → ${interval.endTime}`}
                             />
                           );
                         })}
                       </div>
-                      <div className="w-20 text-xs text-rose-300 font-medium text-right flex-shrink-0">
+                      <div className="w-24 text-sm text-rose-300 font-semibold text-right flex-shrink-0">
                         -{formatDuration(totalCutMins)}
                       </div>
                     </div>
@@ -407,32 +425,32 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
               </div>
 
               {/* Legend */}
-              <div className="flex items-center gap-4 mt-4 pt-3 border-t border-border/50 text-xs text-muted-foreground flex-wrap">
-                <div className="flex items-center gap-1.5">
-                  <div className="w-3 h-3 bg-primary/40 rounded" />
+              <div className="flex items-center gap-6 mt-5 pt-4 border-t border-border/50 text-sm text-muted-foreground flex-wrap">
+                <div className="flex items-center gap-2">
+                  <div className="w-4 h-4 bg-primary/40 rounded" />
                   <span>Head Channel</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-3 h-3 bg-green-500/70 rounded" />
+                <div className="flex items-center gap-2">
+                  <div className="w-4 h-4 bg-green-500/80 rounded" />
                   <span>Active</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-2.5 h-2.5 bg-green-500 rounded-full" />
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-green-400 rounded-full border-2 border-background" />
                   <span>Start</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-2.5 h-2.5 bg-orange-500 rounded-full" />
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-orange-400 rounded-full border-2 border-background" />
                   <span>Pause</span>
                 </div>
                 {showCutoff && (
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <div
-                      className="w-3 h-3 bg-rose-500/80 rounded"
+                      className="w-4 h-4 bg-rose-500/80 rounded"
                       style={{
-                        backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 1px, rgba(255,255,255,0.3) 1px, rgba(255,255,255,0.3) 2px)'
+                        backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(255,255,255,0.3) 2px, rgba(255,255,255,0.3) 4px)'
                       }}
                     />
-                    <span className="text-rose-200">Cutoff</span>
+                    <span className="text-rose-300">Cutoff</span>
                   </div>
                 )}
               </div>
@@ -489,20 +507,100 @@ export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
     }
   };
 
-  // Export to Excel with Raw and Cutoff-applied data
+  // Export to Excel with Raw and Cutoff-applied data - Professional format
   const exportToExcel = () => {
     if (headChannels.length === 0) return;
 
-    // Prepare Raw Data (without cutoff)
-    const rawData: Record<string, string | number>[] = [];
-    const cutoffData: Record<string, string | number>[] = [];
+    const wb = XLSX.utils.book_new();
 
-    headChannels.forEach((head) => {
+    // ===== SHEET 1: RAW DATA (tanpa cutoff) =====
+    const rawRows: (string | number)[][] = [];
+    
+    // Title row
+    rawRows.push(['TIMELINE RAW DATA', '', '', '', '', '', '']);
+    rawRows.push(['Generated:', new Date().toLocaleString(), '', '', '', '', '']);
+    rawRows.push(['', '', '', '', '', '', '']); // Empty row
+    
+    headChannels.forEach((head, headIdx) => {
       const headStartMins = timeToMinutes(head.startTime);
       const headEndMins = timeToMinutes(head.endTime);
       const headDurationMins = headEndMins - headStartMins;
 
-      // Get cutoff intervals
+      // Head section header
+      rawRows.push([`HEAD ${headIdx + 1}: ${head.name}`, '', '', '', '', '', '']);
+      rawRows.push(['Type', 'Name', 'Start Time', 'End Time', 'Duration (mins)', 'Duration', 'Status']);
+      
+      // Head row
+      rawRows.push(['HEAD', head.name, head.startTime, head.endTime, headDurationMins, formatDuration(headDurationMins), 'Total Range']);
+
+      // Sub channels
+      head.subChannels.filter(s => !s.isCutoff).forEach((sub) => {
+        sub.intervals.forEach((interval, idx) => {
+          const intDuration = getDurationMinutes(interval.startTime, interval.endTime);
+          rawRows.push([
+            'SUB',
+            `${sub.name} [Interval ${idx + 1}]`,
+            interval.startTime,
+            interval.endTime,
+            intDuration,
+            formatDuration(intDuration),
+            'Active'
+          ]);
+        });
+      });
+
+      // Cutoff entries
+      head.subChannels.filter(s => s.isCutoff).forEach((sub) => {
+        sub.intervals.forEach((interval, idx) => {
+          const cutDuration = getDurationMinutes(interval.startTime, interval.endTime);
+          rawRows.push([
+            'CUTOFF',
+            `${sub.name} [${idx + 1}]`,
+            interval.startTime,
+            interval.endTime,
+            cutDuration,
+            formatDuration(cutDuration),
+            'Non-Operational'
+          ]);
+        });
+      });
+
+      // Summary for this head
+      const totalSubMins = head.subChannels.filter(s => !s.isCutoff)
+        .reduce((acc, sub) => acc + sub.intervals.reduce((a, i) => a + getDurationMinutes(i.startTime, i.endTime), 0), 0);
+      const totalCutoffMins = head.subChannels.filter(s => s.isCutoff)
+        .reduce((acc, sub) => acc + sub.intervals.reduce((a, i) => a + getDurationMinutes(i.startTime, i.endTime), 0), 0);
+      
+      rawRows.push(['', '', '', '', '', '', '']);
+      rawRows.push(['', 'SUMMARY', '', '', '', '', '']);
+      rawRows.push(['', 'Total Head Duration:', '', '', headDurationMins, formatDuration(headDurationMins), '']);
+      rawRows.push(['', 'Total Sub Active:', '', '', totalSubMins, formatDuration(totalSubMins), '']);
+      rawRows.push(['', 'Total Cutoff:', '', '', totalCutoffMins, formatDuration(totalCutoffMins), '']);
+      rawRows.push(['', '', '', '', '', '', '']);
+      rawRows.push(['', '', '', '', '', '', '']); // Separator
+    });
+
+    const wsRaw = XLSX.utils.aoa_to_sheet(rawRows);
+    wsRaw['!cols'] = [
+      { wch: 12 }, { wch: 35 }, { wch: 12 }, { wch: 12 }, { wch: 16 }, { wch: 14 }, { wch: 16 }
+    ];
+    // Merge title cells
+    wsRaw['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }];
+    XLSX.utils.book_append_sheet(wb, wsRaw, 'Raw Data');
+
+    // ===== SHEET 2: WITH CUTOFF (sudah di-slice) =====
+    const cutoffRows: (string | number)[][] = [];
+    
+    // Title row
+    cutoffRows.push(['TIMELINE WITH CUTOFF APPLIED', '', '', '', '', '', '', '', '']);
+    cutoffRows.push(['Generated:', new Date().toLocaleString(), '', '', '', '', '', '', '']);
+    cutoffRows.push(['', '', '', '', '', '', '', '', '']); // Empty row
+
+    headChannels.forEach((head, headIdx) => {
+      const headStartMins = timeToMinutes(head.startTime);
+      const headEndMins = timeToMinutes(head.endTime);
+      const headDurationMins = headEndMins - headStartMins;
+
       const cutoffSubs = head.subChannels.filter(s => s.isCutoff);
       const cutoffIntervals: CutoffInterval[] = cutoffSubs.flatMap(cs =>
         cs.intervals.map(int => ({
@@ -512,126 +610,80 @@ export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
       );
       const totalCutoffMins = cutoffIntervals.reduce((acc, c) => acc + (c.endMins - c.startMins), 0);
 
-      // Add Head row
-      rawData.push({
-        'Type': 'HEAD',
-        'Name': head.name,
-        'Start Time': head.startTime,
-        'End Time': head.endTime,
-        'Duration (mins)': headDurationMins,
-        'Duration': formatDuration(headDurationMins),
-        'Parent': '-',
-      });
+      // Head section header
+      cutoffRows.push([`HEAD ${headIdx + 1}: ${head.name}`, '', '', '', '', '', '', '', '']);
+      cutoffRows.push(['Type', 'Name', 'Start', 'End', 'Raw (mins)', 'Cutoff (mins)', 'Net (mins)', 'Net Duration', 'Status']);
 
-      cutoffData.push({
-        'Type': 'HEAD',
-        'Name': head.name,
-        'Start Time': head.startTime,
-        'End Time': head.endTime,
-        'Raw Duration (mins)': headDurationMins,
-        'Cutoff (mins)': totalCutoffMins,
-        'Net Duration (mins)': headDurationMins - totalCutoffMins,
-        'Net Duration': formatDuration(headDurationMins - totalCutoffMins),
-        'Parent': '-',
-      });
+      // Head row
+      cutoffRows.push([
+        'HEAD',
+        head.name,
+        head.startTime,
+        head.endTime,
+        headDurationMins,
+        totalCutoffMins,
+        headDurationMins - totalCutoffMins,
+        formatDuration(headDurationMins - totalCutoffMins),
+        'Net Operational'
+      ]);
 
-      // Add Sub channels (regular)
+      // Sub channels with slicing
       head.subChannels.filter(s => !s.isCutoff).forEach((sub) => {
         const rawTotalMins = sub.intervals.reduce((acc, int) => 
           acc + getDurationMinutes(int.startTime, int.endTime), 0
         );
         const slicedMins = calculateSlicedDuration(sub.intervals, cutoffIntervals);
+        const cutoffLoss = rawTotalMins - slicedMins;
 
-        // Raw data - each interval
-        sub.intervals.forEach((interval, idx) => {
-          const intDuration = getDurationMinutes(interval.startTime, interval.endTime);
-          rawData.push({
-            'Type': 'SUB',
-            'Name': `${sub.name} [Interval ${idx + 1}]`,
-            'Start Time': interval.startTime,
-            'End Time': interval.endTime,
-            'Duration (mins)': intDuration,
-            'Duration': formatDuration(intDuration),
-            'Parent': head.name,
-          });
-        });
-
-        // Cutoff data - summarized with slicing
-        cutoffData.push({
-          'Type': 'SUB',
-          'Name': sub.name,
-          'Start Time': sub.intervals[0]?.startTime || '-',
-          'End Time': sub.intervals[sub.intervals.length - 1]?.endTime || '-',
-          'Raw Duration (mins)': rawTotalMins,
-          'Cutoff (mins)': rawTotalMins - slicedMins,
-          'Net Duration (mins)': slicedMins,
-          'Net Duration': formatDuration(slicedMins),
-          'Parent': head.name,
-        });
+        cutoffRows.push([
+          'SUB',
+          sub.name,
+          sub.intervals[0]?.startTime || '-',
+          sub.intervals[sub.intervals.length - 1]?.endTime || '-',
+          rawTotalMins,
+          cutoffLoss,
+          slicedMins,
+          formatDuration(slicedMins),
+          cutoffLoss > 0 ? 'Partially Cut' : 'Full Active'
+        ]);
       });
 
-      // Add Cutoff entries
+      // Cutoff entries
       cutoffSubs.forEach((sub) => {
         sub.intervals.forEach((interval, idx) => {
           const cutDuration = getDurationMinutes(interval.startTime, interval.endTime);
-          rawData.push({
-            'Type': 'CUTOFF',
-            'Name': `${sub.name} [${idx + 1}]`,
-            'Start Time': interval.startTime,
-            'End Time': interval.endTime,
-            'Duration (mins)': cutDuration,
-            'Duration': formatDuration(cutDuration),
-            'Parent': head.name,
-          });
-
-          cutoffData.push({
-            'Type': 'CUTOFF',
-            'Name': `${sub.name} [${idx + 1}]`,
-            'Start Time': interval.startTime,
-            'End Time': interval.endTime,
-            'Raw Duration (mins)': cutDuration,
-            'Cutoff (mins)': cutDuration,
-            'Net Duration (mins)': 0,
-            'Net Duration': '0m',
-            'Parent': head.name,
-          });
+          cutoffRows.push([
+            'CUTOFF',
+            `${sub.name} [${idx + 1}]`,
+            interval.startTime,
+            interval.endTime,
+            cutDuration,
+            cutDuration,
+            0,
+            '0m',
+            'Removed'
+          ]);
         });
       });
 
-      // Add empty row between heads
-      rawData.push({ 'Type': '', 'Name': '', 'Start Time': '', 'End Time': '', 'Duration (mins)': '', 'Duration': '', 'Parent': '' });
-      cutoffData.push({ 'Type': '', 'Name': '', 'Start Time': '', 'End Time': '', 'Raw Duration (mins)': '', 'Cutoff (mins)': '', 'Net Duration (mins)': '', 'Net Duration': '', 'Parent': '' });
+      // Summary
+      const netTotal = head.subChannels.filter(s => !s.isCutoff)
+        .reduce((acc, sub) => acc + calculateSlicedDuration(sub.intervals, cutoffIntervals), 0);
+      
+      cutoffRows.push(['', '', '', '', '', '', '', '', '']);
+      cutoffRows.push(['', 'SUMMARY', '', '', '', '', '', '', '']);
+      cutoffRows.push(['', 'Head Net Duration:', '', '', '', '', headDurationMins - totalCutoffMins, formatDuration(headDurationMins - totalCutoffMins), '']);
+      cutoffRows.push(['', 'Total Sub Net Active:', '', '', '', '', netTotal, formatDuration(netTotal), '']);
+      cutoffRows.push(['', 'Time Saved by Cutoff:', '', '', '', '', totalCutoffMins, formatDuration(totalCutoffMins), '']);
+      cutoffRows.push(['', '', '', '', '', '', '', '', '']);
+      cutoffRows.push(['', '', '', '', '', '', '', '', '']); // Separator
     });
 
-    // Create workbook
-    const wb = XLSX.utils.book_new();
-
-    // Sheet 1: Raw Data
-    const wsRaw = XLSX.utils.json_to_sheet(rawData);
-    wsRaw['!cols'] = [
-      { wch: 10 }, // Type
-      { wch: 30 }, // Name
-      { wch: 12 }, // Start Time
-      { wch: 12 }, // End Time
-      { wch: 15 }, // Duration (mins)
-      { wch: 12 }, // Duration
-      { wch: 20 }, // Parent
-    ];
-    XLSX.utils.book_append_sheet(wb, wsRaw, 'Raw Data');
-
-    // Sheet 2: With Cutoff
-    const wsCutoff = XLSX.utils.json_to_sheet(cutoffData);
+    const wsCutoff = XLSX.utils.aoa_to_sheet(cutoffRows);
     wsCutoff['!cols'] = [
-      { wch: 10 }, // Type
-      { wch: 30 }, // Name
-      { wch: 12 }, // Start Time
-      { wch: 12 }, // End Time
-      { wch: 18 }, // Raw Duration
-      { wch: 14 }, // Cutoff
-      { wch: 18 }, // Net Duration (mins)
-      { wch: 14 }, // Net Duration
-      { wch: 20 }, // Parent
+      { wch: 10 }, { wch: 30 }, { wch: 10 }, { wch: 10 }, { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 14 }
     ];
+    wsCutoff['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }];
     XLSX.utils.book_append_sheet(wb, wsCutoff, 'With Cutoff');
 
     // Download
@@ -1165,14 +1217,14 @@ export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
       {/* Visualization */}
       {showVisualization && hasData && (
         <div className="mt-4 pt-4 border-t border-border">
-          <div className="flex items-center justify-between mb-3">
-            <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              Timeline Visualization
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="text-sm font-medium text-foreground">
+              📊 Timeline Visualization
             </h4>
             {/* Cutoff Show/Hide Toggle */}
             <button
               onClick={() => setShowCutoffVisual(!showCutoffVisual)}
-              className={`flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-medium rounded-full transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full transition-all ${
                 showCutoffVisual
                   ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30'
                   : 'bg-muted text-muted-foreground border border-border hover:bg-muted/80'
@@ -1180,18 +1232,22 @@ export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
             >
               {showCutoffVisual ? (
                 <>
-                  <Eye className="w-3 h-3" />
+                  <Eye className="w-3.5 h-3.5" />
                   Cutoff Visible
                 </>
               ) : (
                 <>
-                  <EyeOff className="w-3 h-3" />
+                  <EyeOff className="w-3.5 h-3.5" />
                   Cutoff Hidden
                 </>
               )}
             </button>
           </div>
-          <div ref={visualizationRef} className="p-4 bg-background rounded-lg">
+          <div 
+            ref={visualizationRef} 
+            className="p-6 bg-card border border-border rounded-xl"
+            style={{ minWidth: '800px' }}
+          >
             <TimelineVisualization headChannels={headChannels} showCutoff={showCutoffVisual} />
           </div>
         </div>
