@@ -194,7 +194,7 @@ function TimelineVisualization({
 }: TimelineVisualizationProps) {
   if (headChannels.length === 0) {
     return <div className="text-center text-muted-foreground py-12 text-sm">
-        Tambahkan Head Channel untuk melihat visualisasi
+        Add a Head Channel to view visualization
       </div>;
   }
   return <div className="space-y-6">
@@ -215,22 +215,25 @@ function TimelineVisualization({
       // Net operational duration
       const netOperationalMins = totalDurationMins - totalCutoffMins;
 
-      // Generate time markers - FIXED 30 minute intervals starting from 0
+      // Display duration depends on showCutoff: full if shown, net if hidden
+      const displayDurationMins = showCutoff ? totalDurationMins : netOperationalMins;
+
+      // Generate time markers - FIXED 30 minute intervals based on display duration
       const timeMarkers: {
         mins: number;
         label: string;
       }[] = [];
-      for (let mins = 0; mins <= totalDurationMins; mins += 30) {
+      for (let mins = 0; mins <= displayDurationMins; mins += 30) {
         timeMarkers.push({
           mins,
           label: mins.toString()
         });
       }
       // Add final marker if not on 30min boundary
-      if (totalDurationMins % 30 !== 0) {
+      if (displayDurationMins % 30 !== 0) {
         timeMarkers.push({
-          mins: totalDurationMins,
-          label: totalDurationMins.toString()
+          mins: displayDurationMins,
+          label: displayDurationMins.toString()
         });
       }
       return <div key={head.id} className="bg-gradient-to-b from-card to-card/80 rounded-xl p-2 shadow-lg border border-border/50 backdrop-blur-sm">
@@ -246,11 +249,11 @@ function TimelineVisualization({
 
             {/* Timeline Container - Maximized space */}
             <div className="relative">
-              {/* Time markers - 30 min intervals from 0 */}
+              {/* Time markers - 30 min intervals based on display duration */}
               <div className="flex items-end mb-0.5 ml-12 mr-8">
                 <div className="flex-1 relative h-4">
                   {timeMarkers.map((marker, idx) => {
-                const pct = marker.mins / totalDurationMins * 100;
+                const pct = marker.mins / displayDurationMins * 100;
                 const isFirst = idx === 0;
                 const isLast = idx === timeMarkers.length - 1;
                 return <div key={idx} className="absolute flex flex-col items-center" style={{
@@ -276,7 +279,7 @@ function TimelineVisualization({
                   <CursorTooltip content={
                     <>
                       <p className="font-medium">{head.startTime} → {head.endTime}</p>
-                      <p className="text-muted-foreground">Net: {formatDuration(netOperationalMins)} ({netOperationalMins} menit)</p>
+                      <p className="text-muted-foreground">Net: {formatDuration(netOperationalMins)} ({netOperationalMins} min)</p>
                     </>
                   }>
                     <div className="h-6 bg-gradient-to-r from-primary/20 to-primary/10 rounded relative overflow-hidden border border-primary/20 cursor-pointer">
@@ -319,7 +322,7 @@ function TimelineVisualization({
                         <>
                           <p className="font-medium">{sub.name}</p>
                           <p>{firstInt?.startTime || '-'} → {lastInt?.endTime || '-'}</p>
-                          <p className="text-muted-foreground">Aktif: {formatDuration(slicedActiveMins)} ({slicedActiveMins} menit)</p>
+                          <p className="text-muted-foreground">Active: {formatDuration(slicedActiveMins)} ({slicedActiveMins} min)</p>
                         </>
                       }>
                         <div className="h-5 relative cursor-pointer">
@@ -351,7 +354,7 @@ function TimelineVisualization({
                         <>
                           <p className="font-medium text-rose-400">{sub.name} (Cutoff)</p>
                           <p>{firstCut?.startTime || '-'} → {lastCut?.endTime || '-'}</p>
-                          <p className="text-muted-foreground">Dipotong: {formatDuration(totalCutMins)} ({totalCutMins} menit)</p>
+                          <p className="text-muted-foreground">Deducted: {formatDuration(totalCutMins)} ({totalCutMins} min)</p>
                         </>
                       }>
                         <div className="h-5 relative cursor-pointer">
