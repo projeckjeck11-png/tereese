@@ -1,4 +1,5 @@
 import { useState, useCallback, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 interface CursorTooltipProps {
   children: ReactNode;
@@ -22,6 +23,20 @@ export function CursorTooltip({ children, content, className = '' }: CursorToolt
     setIsVisible(false);
   }, []);
 
+  const tooltipElement = isVisible ? (
+    <div
+      className="fixed z-[9999] pointer-events-none"
+      style={{
+        left: position.x + 12,
+        top: position.y - 50,
+      }}
+    >
+      <div className="bg-popover text-popover-foreground px-2.5 py-1.5 rounded-md shadow-lg border border-border text-[10px] whitespace-nowrap">
+        {content}
+      </div>
+    </div>
+  ) : null;
+
   return (
     <div
       className={`flex-1 ${className}`}
@@ -30,19 +45,7 @@ export function CursorTooltip({ children, content, className = '' }: CursorToolt
       onMouseLeave={handleMouseLeave}
     >
       {children}
-      {isVisible && (
-        <div
-          className="fixed z-50 pointer-events-none"
-          style={{
-            left: position.x + 12,
-            top: position.y - 40,
-          }}
-        >
-          <div className="bg-popover text-popover-foreground px-2.5 py-1.5 rounded-md shadow-lg border border-border/50 text-[10px] whitespace-nowrap">
-            {content}
-          </div>
-        </div>
-      )}
+      {typeof document !== 'undefined' && tooltipElement && createPortal(tooltipElement, document.body)}
     </div>
   );
 }
