@@ -319,34 +319,11 @@ function TimelineVisualization({
                       </div>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <div className="flex-1 h-5 bg-secondary/30 rounded relative overflow-hidden border border-border/30 cursor-pointer">
-                            {slicedSegments.map(segment => <div key={segment.id} className="absolute top-0.5 bottom-0.5 bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-sm shadow-sm" style={{
+                          <div className="flex-1 h-5 relative cursor-pointer">
+                            {slicedSegments.map(segment => <div key={segment.id} className="absolute top-0 bottom-0 bg-gradient-to-r from-emerald-500 to-emerald-400 rounded shadow-sm border border-emerald-500/30" style={{
                         left: `${Math.max(0, segment.left)}%`,
                         width: `${Math.max(segment.width, 0.5)}%`
                       }} />)}
-
-                            {showCutoff && cutoffIntervals.map((cutoff, idx) => {
-                        const left = (cutoff.startMins - headStartMins) / totalDurationMins * 100;
-                        const width = (cutoff.endMins - cutoff.startMins) / totalDurationMins * 100;
-                        return <div key={`cutoff-overlay-${idx}`} className="absolute top-0 h-full bg-rose-500/30" style={{
-                          left: `${Math.max(0, left)}%`,
-                          width: `${Math.max(width, 0.5)}%`,
-                          backgroundImage: 'repeating-linear-gradient(135deg, transparent, transparent 3px, rgba(255,100,100,0.3) 3px, rgba(255,100,100,0.3) 6px)'
-                        }} />;
-                      })}
-
-                            {sub.intervals.map(interval => {
-                        const intStart = timeToMinutes(interval.startTime);
-                        const intEnd = timeToMinutes(interval.endTime);
-                        return <div key={`markers-${interval.id}`}>
-                                  <div className="absolute top-1/2 -translate-y-1/2 w-1 h-1 rounded-full bg-white shadow-sm border border-emerald-400" style={{
-                            left: `${(intStart - headStartMins) / totalDurationMins * 100}%`
-                          }} />
-                                  <div className="absolute top-1/2 -translate-y-1/2 w-1 h-1 rounded-full bg-white shadow-sm border border-orange-400" style={{
-                            left: `${(intEnd - headStartMins) / totalDurationMins * 100}%`
-                          }} />
-                                </div>;
-                      })}
                           </div>
                         </TooltipTrigger>
                         <TooltipContent side="top" className="text-[10px]">
@@ -375,13 +352,13 @@ function TimelineVisualization({
                       </div>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <div className="flex-1 h-5 bg-rose-500/10 rounded relative overflow-hidden border border-rose-500/20 cursor-pointer">
+                          <div className="flex-1 h-5 relative cursor-pointer">
                             {sub.intervals.map(interval => {
                         const intStart = timeToMinutes(interval.startTime);
                         const intEnd = timeToMinutes(interval.endTime);
                         const left = (intStart - headStartMins) / totalDurationMins * 100;
                         const width = (intEnd - intStart) / totalDurationMins * 100;
-                        return <div key={interval.id} className="absolute top-0.5 bottom-0.5 bg-gradient-to-r from-rose-500 to-rose-400 rounded-sm" style={{
+                        return <div key={interval.id} className="absolute top-0 bottom-0 bg-gradient-to-r from-rose-500 to-rose-400 rounded shadow-sm border border-rose-500/30" style={{
                           left: `${Math.max(0, left)}%`,
                           width: `${Math.max(width, 0.5)}%`,
                           backgroundImage: 'repeating-linear-gradient(135deg, transparent, transparent 3px, rgba(255,255,255,0.2) 3px, rgba(255,255,255,0.2) 6px)'
