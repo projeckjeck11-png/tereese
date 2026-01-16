@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
-import { X, Plus, Trash2, Eye, EyeOff, ChevronDown, ChevronRight, Download, Scissors } from 'lucide-react';
+import { X, Plus, Trash2, Eye, EyeOff, ChevronDown, ChevronRight, Download, Scissors, FileSpreadsheet } from 'lucide-react';
 import html2canvas from 'html2canvas';
+import * as XLSX from 'xlsx';
 
 interface TimelineInterval {
   id: string;
@@ -203,11 +204,12 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
         }
 
         return (
-          <div key={head.id} className="bg-muted/30 rounded-lg p-3">
-            <div className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-2">
-              <span>Timeline: {head.name} ({formatDuration(netOperationalMins)})</span>
+          <div key={head.id} className="bg-muted/30 rounded-lg p-4 mb-4">
+            <div className="text-sm font-medium text-foreground mb-3 flex items-center gap-3">
+              <span className="text-primary">📌 {head.name}</span>
+              <span className="text-muted-foreground">({formatDuration(netOperationalMins)} net)</span>
               {totalCutoffMins > 0 && (
-                <span className="text-rose-300 text-[10px] font-medium bg-rose-500/20 px-1.5 py-0.5 rounded">
+                <span className="text-rose-300 text-xs font-medium bg-rose-500/20 px-2 py-1 rounded">
                   Cutoff: -{formatDuration(totalCutoffMins)}
                 </span>
               )}
@@ -215,16 +217,14 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
 
             <div className="relative">
               {/* Time markers - starting from 0m with 30m intervals */}
-              {/* FIX: marker text tidak boleh keluar dari batas bar Head */}
-              <div className="flex items-center gap-2 mb-1">
-                <div className="w-24 flex-shrink-0" />
-                <div className="flex-1 relative h-4 text-[9px] text-muted-foreground">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-32 flex-shrink-0" />
+                <div className="flex-1 relative h-5 text-[10px] text-muted-foreground">
                   {timeMarkers.map((marker, idx) => {
                     const rawPct = (marker.mins / totalDurationMins) * 100;
                     const pct = Math.min(100, Math.max(0, rawPct));
 
-                    // Ambang aman supaya teks tidak melewati kiri/kanan bar
-                    const EDGE_PCT = 8; // % dari lebar bar
+                    const EDGE_PCT = 6;
                     const isNearLeft = pct <= EDGE_PCT;
                     const isNearRight = pct >= (100 - EDGE_PCT);
 
@@ -237,7 +237,7 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                     return (
                       <span
                         key={idx}
-                        className={`absolute ${translateClass} whitespace-nowrap`}
+                        className={`absolute ${translateClass} whitespace-nowrap font-medium`}
                         style={{ left: `${pct}%` }}
                       >
                         {marker.label}
@@ -245,18 +245,18 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                     );
                   })}
                 </div>
-                <div className="w-14 flex-shrink-0" />
+                <div className="w-20 flex-shrink-0" />
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 {/* Head channel bar */}
-                <div className="flex items-center gap-2">
-                  <div className="w-24 text-[10px] font-medium text-foreground truncate flex-shrink-0">
-                    📌 {head.name}
+                <div className="flex items-center gap-3">
+                  <div className="w-32 text-xs font-medium text-foreground flex-shrink-0 truncate">
+                    {head.startTime} → {head.endTime}
                   </div>
-                  <div className="flex-1 h-5 bg-primary/20 rounded relative overflow-hidden">
+                  <div className="flex-1 h-6 bg-primary/20 rounded relative overflow-hidden">
                     <div className="absolute top-0 left-0 h-full w-full bg-primary/40 rounded" />
-
+                    
                     {/* Overlay cutoff sections on head bar - only show if showCutoff is true */}
                     {showCutoff && cutoffSubs.map(sub =>
                       sub.intervals.map(interval => {
@@ -279,7 +279,7 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                       })
                     )}
                   </div>
-                  <div className="w-14 text-[10px] text-muted-foreground text-right flex-shrink-0">
+                  <div className="w-20 text-xs text-foreground font-medium text-right flex-shrink-0">
                     {formatDuration(netOperationalMins)}
                   </div>
                 </div>
@@ -306,11 +306,11 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                   );
 
                   return (
-                    <div key={sub.id} className="flex items-center gap-2">
-                      <div className="w-24 text-[10px] text-muted-foreground truncate flex-shrink-0 pl-3">
+                    <div key={sub.id} className="flex items-center gap-3">
+                      <div className="w-32 text-xs text-muted-foreground truncate flex-shrink-0 pl-4">
                         └ {sub.name}
                       </div>
-                      <div className="flex-1 h-4 bg-secondary/50 rounded relative overflow-hidden">
+                      <div className="flex-1 h-5 bg-secondary/50 rounded relative overflow-hidden">
                         {/* Sliced interval bars */}
                         {slicedSegments.map((segment) => (
                           <div
@@ -345,12 +345,12 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                           return (
                             <div key={`markers-${interval.id}`}>
                               <div
-                                className="absolute top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full border border-background bg-green-500"
+                                className="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full border border-background bg-green-500"
                                 style={{ left: `${((intStart - headStartMins) / totalDurationMins) * 100}%` }}
                                 title={`▶ Start @${interval.startTime}`}
                               />
                               <div
-                                className="absolute top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full border border-background bg-orange-500"
+                                className="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full border border-background bg-orange-500"
                                 style={{ left: `${((intEnd - headStartMins) / totalDurationMins) * 100}%` }}
                                 title={`⏸ Pause @${interval.endTime}`}
                               />
@@ -358,7 +358,7 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                           );
                         })}
                       </div>
-                      <div className="w-14 text-[10px] text-muted-foreground text-right flex-shrink-0">
+                      <div className="w-20 text-xs text-muted-foreground text-right flex-shrink-0">
                         {formatDuration(slicedActiveMins)}
                       </div>
                     </div>
@@ -372,12 +372,12 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                   }, 0);
 
                   return (
-                    <div key={sub.id} className="flex items-center gap-2">
-                      <div className="w-24 text-[10px] text-rose-200 font-medium truncate flex-shrink-0 pl-3 flex items-center gap-1">
-                        <Scissors className="w-2.5 h-2.5 text-rose-400" />
+                    <div key={sub.id} className="flex items-center gap-3">
+                      <div className="w-32 text-xs text-rose-200 font-medium truncate flex-shrink-0 pl-4 flex items-center gap-1">
+                        <Scissors className="w-3 h-3 text-rose-400" />
                         {sub.name}
                       </div>
-                      <div className="flex-1 h-4 bg-rose-500/20 rounded relative overflow-hidden">
+                      <div className="flex-1 h-5 bg-rose-500/20 rounded relative overflow-hidden">
                         {/* Cutoff interval bars */}
                         {sub.intervals.map((interval) => {
                           const intStart = timeToMinutes(interval.startTime);
@@ -398,7 +398,7 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
                           );
                         })}
                       </div>
-                      <div className="w-14 text-[10px] text-rose-200 font-medium text-right flex-shrink-0">
+                      <div className="w-20 text-xs text-rose-300 font-medium text-right flex-shrink-0">
                         -{formatDuration(totalCutMins)}
                       </div>
                     </div>
@@ -407,23 +407,27 @@ function TimelineVisualization({ headChannels, showCutoff }: TimelineVisualizati
               </div>
 
               {/* Legend */}
-              <div className="flex items-center gap-3 mt-3 text-[9px] text-muted-foreground flex-wrap">
-                <div className="flex items-center gap-1">
-                  <div className="w-2 h-2 bg-green-500/70 rounded-sm" />
+              <div className="flex items-center gap-4 mt-4 pt-3 border-t border-border/50 text-xs text-muted-foreground flex-wrap">
+                <div className="flex items-center gap-1.5">
+                  <div className="w-3 h-3 bg-primary/40 rounded" />
+                  <span>Head Channel</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className="w-3 h-3 bg-green-500/70 rounded" />
                   <span>Active</span>
                 </div>
-                <div className="flex items-center gap-1">
-                  <div className="w-1.5 h-1.5 bg-green-500 rounded-full" />
+                <div className="flex items-center gap-1.5">
+                  <div className="w-2.5 h-2.5 bg-green-500 rounded-full" />
                   <span>Start</span>
                 </div>
-                <div className="flex items-center gap-1">
-                  <div className="w-1.5 h-1.5 bg-orange-500 rounded-full" />
+                <div className="flex items-center gap-1.5">
+                  <div className="w-2.5 h-2.5 bg-orange-500 rounded-full" />
                   <span>Pause</span>
                 </div>
                 {showCutoff && (
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <div
-                      className="w-2 h-2 bg-rose-500/80 rounded-sm"
+                      className="w-3 h-3 bg-rose-500/80 rounded"
                       style={{
                         backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 1px, rgba(255,255,255,0.3) 1px, rgba(255,255,255,0.3) 2px)'
                       }}
@@ -447,19 +451,31 @@ export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
   const [isExporting, setIsExporting] = useState(false);
   const visualizationRef = useRef<HTMLDivElement>(null);
 
-  // Export visualization as PNG (FHD 1920x1080)
+  // Export visualization as PNG - Auto-fit content
   const exportToPng = async () => {
     if (!visualizationRef.current) return;
 
     setIsExporting(true);
     try {
-      const canvas = await html2canvas(visualizationRef.current, {
+      // Get actual content dimensions
+      const element = visualizationRef.current;
+      const rect = element.getBoundingClientRect();
+      
+      // Add padding for better appearance
+      const padding = 40;
+      const contentWidth = Math.max(rect.width + padding * 2, 1200);
+      const contentHeight = Math.max(rect.height + padding * 2, 400);
+
+      const canvas = await html2canvas(element, {
         scale: 2, // Higher resolution
         backgroundColor: '#1a1a2e',
-        width: 1920,
-        height: 1080,
-        windowWidth: 1920,
-        windowHeight: 1080,
+        width: contentWidth,
+        height: contentHeight,
+        scrollX: 0,
+        scrollY: 0,
+        useCORS: true,
+        allowTaint: true,
+        logging: false,
       });
 
       const link = document.createElement('a');
@@ -471,6 +487,155 @@ export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
     } finally {
       setIsExporting(false);
     }
+  };
+
+  // Export to Excel with Raw and Cutoff-applied data
+  const exportToExcel = () => {
+    if (headChannels.length === 0) return;
+
+    // Prepare Raw Data (without cutoff)
+    const rawData: Record<string, string | number>[] = [];
+    const cutoffData: Record<string, string | number>[] = [];
+
+    headChannels.forEach((head) => {
+      const headStartMins = timeToMinutes(head.startTime);
+      const headEndMins = timeToMinutes(head.endTime);
+      const headDurationMins = headEndMins - headStartMins;
+
+      // Get cutoff intervals
+      const cutoffSubs = head.subChannels.filter(s => s.isCutoff);
+      const cutoffIntervals: CutoffInterval[] = cutoffSubs.flatMap(cs =>
+        cs.intervals.map(int => ({
+          startMins: timeToMinutes(int.startTime),
+          endMins: timeToMinutes(int.endTime),
+        }))
+      );
+      const totalCutoffMins = cutoffIntervals.reduce((acc, c) => acc + (c.endMins - c.startMins), 0);
+
+      // Add Head row
+      rawData.push({
+        'Type': 'HEAD',
+        'Name': head.name,
+        'Start Time': head.startTime,
+        'End Time': head.endTime,
+        'Duration (mins)': headDurationMins,
+        'Duration': formatDuration(headDurationMins),
+        'Parent': '-',
+      });
+
+      cutoffData.push({
+        'Type': 'HEAD',
+        'Name': head.name,
+        'Start Time': head.startTime,
+        'End Time': head.endTime,
+        'Raw Duration (mins)': headDurationMins,
+        'Cutoff (mins)': totalCutoffMins,
+        'Net Duration (mins)': headDurationMins - totalCutoffMins,
+        'Net Duration': formatDuration(headDurationMins - totalCutoffMins),
+        'Parent': '-',
+      });
+
+      // Add Sub channels (regular)
+      head.subChannels.filter(s => !s.isCutoff).forEach((sub) => {
+        const rawTotalMins = sub.intervals.reduce((acc, int) => 
+          acc + getDurationMinutes(int.startTime, int.endTime), 0
+        );
+        const slicedMins = calculateSlicedDuration(sub.intervals, cutoffIntervals);
+
+        // Raw data - each interval
+        sub.intervals.forEach((interval, idx) => {
+          const intDuration = getDurationMinutes(interval.startTime, interval.endTime);
+          rawData.push({
+            'Type': 'SUB',
+            'Name': `${sub.name} [Interval ${idx + 1}]`,
+            'Start Time': interval.startTime,
+            'End Time': interval.endTime,
+            'Duration (mins)': intDuration,
+            'Duration': formatDuration(intDuration),
+            'Parent': head.name,
+          });
+        });
+
+        // Cutoff data - summarized with slicing
+        cutoffData.push({
+          'Type': 'SUB',
+          'Name': sub.name,
+          'Start Time': sub.intervals[0]?.startTime || '-',
+          'End Time': sub.intervals[sub.intervals.length - 1]?.endTime || '-',
+          'Raw Duration (mins)': rawTotalMins,
+          'Cutoff (mins)': rawTotalMins - slicedMins,
+          'Net Duration (mins)': slicedMins,
+          'Net Duration': formatDuration(slicedMins),
+          'Parent': head.name,
+        });
+      });
+
+      // Add Cutoff entries
+      cutoffSubs.forEach((sub) => {
+        sub.intervals.forEach((interval, idx) => {
+          const cutDuration = getDurationMinutes(interval.startTime, interval.endTime);
+          rawData.push({
+            'Type': 'CUTOFF',
+            'Name': `${sub.name} [${idx + 1}]`,
+            'Start Time': interval.startTime,
+            'End Time': interval.endTime,
+            'Duration (mins)': cutDuration,
+            'Duration': formatDuration(cutDuration),
+            'Parent': head.name,
+          });
+
+          cutoffData.push({
+            'Type': 'CUTOFF',
+            'Name': `${sub.name} [${idx + 1}]`,
+            'Start Time': interval.startTime,
+            'End Time': interval.endTime,
+            'Raw Duration (mins)': cutDuration,
+            'Cutoff (mins)': cutDuration,
+            'Net Duration (mins)': 0,
+            'Net Duration': '0m',
+            'Parent': head.name,
+          });
+        });
+      });
+
+      // Add empty row between heads
+      rawData.push({ 'Type': '', 'Name': '', 'Start Time': '', 'End Time': '', 'Duration (mins)': '', 'Duration': '', 'Parent': '' });
+      cutoffData.push({ 'Type': '', 'Name': '', 'Start Time': '', 'End Time': '', 'Raw Duration (mins)': '', 'Cutoff (mins)': '', 'Net Duration (mins)': '', 'Net Duration': '', 'Parent': '' });
+    });
+
+    // Create workbook
+    const wb = XLSX.utils.book_new();
+
+    // Sheet 1: Raw Data
+    const wsRaw = XLSX.utils.json_to_sheet(rawData);
+    wsRaw['!cols'] = [
+      { wch: 10 }, // Type
+      { wch: 30 }, // Name
+      { wch: 12 }, // Start Time
+      { wch: 12 }, // End Time
+      { wch: 15 }, // Duration (mins)
+      { wch: 12 }, // Duration
+      { wch: 20 }, // Parent
+    ];
+    XLSX.utils.book_append_sheet(wb, wsRaw, 'Raw Data');
+
+    // Sheet 2: With Cutoff
+    const wsCutoff = XLSX.utils.json_to_sheet(cutoffData);
+    wsCutoff['!cols'] = [
+      { wch: 10 }, // Type
+      { wch: 30 }, // Name
+      { wch: 12 }, // Start Time
+      { wch: 12 }, // End Time
+      { wch: 18 }, // Raw Duration
+      { wch: 14 }, // Cutoff
+      { wch: 18 }, // Net Duration (mins)
+      { wch: 14 }, // Net Duration
+      { wch: 20 }, // Parent
+    ];
+    XLSX.utils.book_append_sheet(wb, wsCutoff, 'With Cutoff');
+
+    // Download
+    XLSX.writeFile(wb, `timeline-oclock-${Date.now()}.xlsx`);
   };
 
   // Add new head channel
@@ -965,7 +1130,7 @@ export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
 
       {/* Visualize Button */}
       {hasData && (
-        <div className="mt-4 pt-3 border-t border-border flex items-center gap-2">
+        <div className="mt-4 pt-3 border-t border-border flex items-center gap-2 flex-wrap">
           <button
             onClick={() => setShowVisualization(!showVisualization)}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-accent text-accent-foreground rounded-lg text-xs font-medium hover:bg-accent/80 transition-colors"
@@ -975,14 +1140,24 @@ export function ImportTimelineOClock({ onClose }: ImportTimelineOClockProps) {
           </button>
 
           {showVisualization && (
-            <button
-              onClick={exportToPng}
-              disabled={isExporting}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-green-600 text-white rounded-lg text-xs font-medium hover:bg-green-700 transition-colors disabled:opacity-50"
-            >
-              <Download className="w-3.5 h-3.5" />
-              {isExporting ? 'Exporting...' : 'Export PNG (FHD)'}
-            </button>
+            <>
+              <button
+                onClick={exportToPng}
+                disabled={isExporting}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-green-600 text-white rounded-lg text-xs font-medium hover:bg-green-700 transition-colors disabled:opacity-50"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {isExporting ? 'Exporting...' : 'Export PNG'}
+              </button>
+
+              <button
+                onClick={exportToExcel}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-medium hover:bg-blue-700 transition-colors"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                Export Excel
+              </button>
+            </>
           )}
         </div>
       )}
