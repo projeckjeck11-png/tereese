@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { X, Plus, Trash2, Eye, EyeOff, ChevronDown, ChevronRight, Scissors, FileSpreadsheet, Clock, Save, Upload } from 'lucide-react';
 import { toast } from 'sonner';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { CursorTooltip } from '@/components/CursorTooltip';
 import * as XLSX from 'xlsx';
 import { formatTimeShort } from '@/lib/timeFormat';
 
@@ -176,181 +176,176 @@ function TimelineVisualization({ headChannels, showCutoff }: { headChannels: Imp
             </div>
 
             {/* Timeline Container */}
-            <TooltipProvider delayDuration={100}>
-              <div className="relative">
-                {/* Time markers */}
-                <div className="flex items-end mb-0.5 ml-12 mr-8">
-                  <div className="flex-1 relative h-4">
-                    {timeMarkers.map((marker, idx) => {
-                      const pct = (marker.mins / totalDurationMins) * 100;
-                      const isFirst = idx === 0;
-                      const isLast = idx === timeMarkers.length - 1;
-                      return (
-                        <div
-                          key={idx}
-                          className="absolute flex flex-col items-center"
-                          style={{
-                            left: `${pct}%`,
-                            transform: isFirst ? 'translateX(0)' : isLast ? 'translateX(-100%)' : 'translateX(-50%)'
-                          }}
-                        >
-                          <span className="text-[9px] font-medium text-muted-foreground tabular-nums">
-                            {marker.label}
-                          </span>
-                          <div className="w-px h-1 bg-border/60 mt-0.5" />
-                        </div>
-                      );
-                    })}
+            <div className="relative">
+              {/* Time markers */}
+              <div className="flex items-end mb-0.5 ml-12 mr-8">
+                <div className="flex-1 relative h-4">
+                  {timeMarkers.map((marker, idx) => {
+                    const pct = (marker.mins / totalDurationMins) * 100;
+                    const isFirst = idx === 0;
+                    const isLast = idx === timeMarkers.length - 1;
+                    return (
+                      <div
+                        key={idx}
+                        className="absolute flex flex-col items-center"
+                        style={{
+                          left: `${pct}%`,
+                          transform: isFirst ? 'translateX(0)' : isLast ? 'translateX(-100%)' : 'translateX(-50%)'
+                        }}
+                      >
+                        <span className="text-[9px] font-medium text-muted-foreground tabular-nums">
+                          {marker.label}
+                        </span>
+                        <div className="w-px h-1 bg-border/60 mt-0.5" />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Timeline Bars */}
+              <div className="space-y-0.5">
+                {/* Head channel bar */}
+                <div className="flex items-center gap-1">
+                  <div className="w-10 text-right pr-1 flex-shrink-0">
+                    <span className="text-[8px] font-semibold text-muted-foreground uppercase tracking-wider">Total</span>
+                  </div>
+                  <CursorTooltip content={
+                    <>
+                      <p className="font-medium">0m → {totalDurationMins}m</p>
+                      <p className="text-muted-foreground">Net: {formatDuration(netOperationalMins)} ({netOperationalMins} menit)</p>
+                    </>
+                  }>
+                    <div className="flex-1 h-6 bg-gradient-to-r from-primary/20 to-primary/10 rounded relative overflow-hidden border border-primary/20 cursor-pointer">
+                      <div className="absolute inset-0 bg-gradient-to-r from-primary/30 to-primary/20" />
+                      {/* Cutoff overlays */}
+                      {showCutoff && cutoffSubs.map(sub => sub.intervals.map(interval => {
+                        const left = (interval.startMin / totalDurationMins) * 100;
+                        const width = ((interval.endMin - interval.startMin) / totalDurationMins) * 100;
+                        return (
+                          <div
+                            key={interval.id}
+                            className="absolute top-0 h-full bg-rose-500/50 backdrop-blur-sm"
+                            style={{
+                              left: `${Math.max(0, left)}%`,
+                              width: `${Math.max(width, 0.5)}%`,
+                              backgroundImage: 'repeating-linear-gradient(135deg, transparent, transparent 4px, rgba(255,255,255,0.1) 4px, rgba(255,255,255,0.1) 8px)'
+                            }}
+                          />
+                        );
+                      }))}
+                    </div>
+                  </CursorTooltip>
+                  <div className="w-8 text-right flex-shrink-0">
+                    <span className="text-[9px] font-semibold text-foreground tabular-nums">{formatDuration(netOperationalMins)}</span>
                   </div>
                 </div>
 
-                {/* Timeline Bars */}
-                <div className="space-y-0.5">
-                  {/* Head channel bar */}
-                  <div className="flex items-center gap-1">
-                    <div className="w-10 text-right pr-1 flex-shrink-0">
-                      <span className="text-[8px] font-semibold text-muted-foreground uppercase tracking-wider">Total</span>
+                {/* Sub channel bars */}
+                {head.subChannels.filter(s => !s.isCutoff).map(sub => {
+                  const cutoffIntervals: CutoffInterval[] = cutoffSubs.flatMap(cs =>
+                    cs.intervals.map(int => ({ startMins: int.startMin, endMins: int.endMin }))
+                  );
+                  const slicedActiveMins = calculateSlicedDuration(sub.intervals, cutoffIntervals);
+                  const slicedSegments = getSlicedSegments(sub.intervals, cutoffIntervals, totalDurationMins);
+                  const firstInt = sub.intervals[0];
+                  const lastInt = sub.intervals[sub.intervals.length - 1];
+
+                  return (
+                    <div key={sub.id} className="flex items-center gap-1">
+                      <div className="w-10 text-right pr-1 flex-shrink-0">
+                        <span className="text-[8px] text-muted-foreground truncate block">{sub.name}</span>
+                      </div>
+                      <CursorTooltip content={
+                        <>
+                          <p className="font-medium">{sub.name}</p>
+                          <p>{firstInt?.startMin || 0}m → {lastInt?.endMin || 0}m</p>
+                          <p className="text-muted-foreground">Aktif: {formatDuration(slicedActiveMins)} ({slicedActiveMins} menit)</p>
+                        </>
+                      }>
+                        <div className="flex-1 h-5 relative cursor-pointer">
+                          {slicedSegments.map(segment => (
+                            <div
+                              key={segment.id}
+                              className="absolute top-0 bottom-0 bg-gradient-to-r from-emerald-500 to-emerald-400 rounded shadow-sm border border-emerald-500/30"
+                              style={{
+                                left: `${Math.max(0, segment.left)}%`,
+                                width: `${Math.max(segment.width, 0.5)}%`
+                              }}
+                            />
+                          ))}
+                        </div>
+                      </CursorTooltip>
+                      <div className="w-8 text-right flex-shrink-0">
+                        <span className="text-[8px] text-muted-foreground tabular-nums">{formatDuration(slicedActiveMins)}</span>
+                      </div>
                     </div>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <div className="flex-1 h-6 bg-gradient-to-r from-primary/20 to-primary/10 rounded relative overflow-hidden border border-primary/20 cursor-pointer">
-                          <div className="absolute inset-0 bg-gradient-to-r from-primary/30 to-primary/20" />
-                          {/* Cutoff overlays */}
-                          {showCutoff && cutoffSubs.map(sub => sub.intervals.map(interval => {
+                  );
+                })}
+
+                {/* Cutoff sub channels */}
+                {showCutoff && cutoffSubs.map(sub => {
+                  const totalCutMins = sub.intervals.reduce((acc, int) => acc + getDurationMinutes(int.startMin, int.endMin), 0);
+                  const firstCut = sub.intervals[0];
+                  const lastCut = sub.intervals[sub.intervals.length - 1];
+
+                  return (
+                    <div key={sub.id} className="flex items-center gap-1">
+                      <div className="w-10 text-right pr-1 flex items-center justify-end gap-0.5 flex-shrink-0">
+                        <Scissors className="w-2 h-2 text-rose-400" />
+                        <span className="text-[8px] text-rose-400 truncate">{sub.name}</span>
+                      </div>
+                      <CursorTooltip content={
+                        <>
+                          <p className="font-medium text-rose-400">{sub.name} (Cutoff)</p>
+                          <p>{firstCut?.startMin || 0}m → {lastCut?.endMin || 0}m</p>
+                          <p className="text-muted-foreground">Dipotong: {formatDuration(totalCutMins)} ({totalCutMins} menit)</p>
+                        </>
+                      }>
+                        <div className="flex-1 h-5 relative cursor-pointer">
+                          {sub.intervals.map(interval => {
                             const left = (interval.startMin / totalDurationMins) * 100;
                             const width = ((interval.endMin - interval.startMin) / totalDurationMins) * 100;
                             return (
                               <div
                                 key={interval.id}
-                                className="absolute top-0 h-full bg-rose-500/50 backdrop-blur-sm"
+                                className="absolute top-0 bottom-0 bg-gradient-to-r from-rose-500 to-rose-400 rounded shadow-sm border border-rose-500/30"
                                 style={{
                                   left: `${Math.max(0, left)}%`,
                                   width: `${Math.max(width, 0.5)}%`,
-                                  backgroundImage: 'repeating-linear-gradient(135deg, transparent, transparent 4px, rgba(255,255,255,0.1) 4px, rgba(255,255,255,0.1) 8px)'
+                                  backgroundImage: 'repeating-linear-gradient(135deg, transparent, transparent 3px, rgba(255,255,255,0.2) 3px, rgba(255,255,255,0.2) 6px)'
                                 }}
                               />
                             );
-                          }))}
+                          })}
                         </div>
-                      </TooltipTrigger>
-                      <TooltipContent side="top" className="text-[10px]">
-                        <p className="font-medium">0m → {totalDurationMins}m</p>
-                        <p className="text-muted-foreground">Net: {formatDuration(netOperationalMins)} ({netOperationalMins} menit)</p>
-                      </TooltipContent>
-                    </Tooltip>
-                    <div className="w-8 text-right flex-shrink-0">
-                      <span className="text-[9px] font-semibold text-foreground tabular-nums">{formatDuration(netOperationalMins)}</span>
-                    </div>
-                  </div>
-
-                  {/* Sub channel bars */}
-                  {head.subChannels.filter(s => !s.isCutoff).map(sub => {
-                    const cutoffIntervals: CutoffInterval[] = cutoffSubs.flatMap(cs =>
-                      cs.intervals.map(int => ({ startMins: int.startMin, endMins: int.endMin }))
-                    );
-                    const slicedActiveMins = calculateSlicedDuration(sub.intervals, cutoffIntervals);
-                    const slicedSegments = getSlicedSegments(sub.intervals, cutoffIntervals, totalDurationMins);
-                    const firstInt = sub.intervals[0];
-                    const lastInt = sub.intervals[sub.intervals.length - 1];
-
-                    return (
-                      <div key={sub.id} className="flex items-center gap-1">
-                        <div className="w-10 text-right pr-1 flex-shrink-0">
-                          <span className="text-[8px] text-muted-foreground truncate block">{sub.name}</span>
-                        </div>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <div className="flex-1 h-5 relative cursor-pointer">
-                              {slicedSegments.map(segment => (
-                                <div
-                                  key={segment.id}
-                                  className="absolute top-0 bottom-0 bg-gradient-to-r from-emerald-500 to-emerald-400 rounded shadow-sm border border-emerald-500/30"
-                                  style={{
-                                    left: `${Math.max(0, segment.left)}%`,
-                                    width: `${Math.max(segment.width, 0.5)}%`
-                                  }}
-                                />
-                              ))}
-                            </div>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="text-[10px]">
-                            <p className="font-medium">{sub.name}</p>
-                            <p>{firstInt?.startMin || 0}m → {lastInt?.endMin || 0}m</p>
-                            <p className="text-muted-foreground">Aktif: {formatDuration(slicedActiveMins)} ({slicedActiveMins} menit)</p>
-                          </TooltipContent>
-                        </Tooltip>
-                        <div className="w-8 text-right flex-shrink-0">
-                          <span className="text-[8px] text-muted-foreground tabular-nums">{formatDuration(slicedActiveMins)}</span>
-                        </div>
+                      </CursorTooltip>
+                      <div className="w-8 text-right flex-shrink-0">
+                        <span className="text-[8px] text-rose-400 tabular-nums">-{formatDuration(totalCutMins)}</span>
                       </div>
-                    );
-                  })}
-
-                  {/* Cutoff sub channels */}
-                  {showCutoff && cutoffSubs.map(sub => {
-                    const totalCutMins = sub.intervals.reduce((acc, int) => acc + getDurationMinutes(int.startMin, int.endMin), 0);
-                    const firstCut = sub.intervals[0];
-                    const lastCut = sub.intervals[sub.intervals.length - 1];
-
-                    return (
-                      <div key={sub.id} className="flex items-center gap-1">
-                        <div className="w-10 text-right pr-1 flex items-center justify-end gap-0.5 flex-shrink-0">
-                          <Scissors className="w-2 h-2 text-rose-400" />
-                          <span className="text-[8px] text-rose-400 truncate">{sub.name}</span>
-                        </div>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <div className="flex-1 h-5 relative cursor-pointer">
-                              {sub.intervals.map(interval => {
-                                const left = (interval.startMin / totalDurationMins) * 100;
-                                const width = ((interval.endMin - interval.startMin) / totalDurationMins) * 100;
-                                return (
-                                  <div
-                                    key={interval.id}
-                                    className="absolute top-0 bottom-0 bg-gradient-to-r from-rose-500 to-rose-400 rounded shadow-sm border border-rose-500/30"
-                                    style={{
-                                      left: `${Math.max(0, left)}%`,
-                                      width: `${Math.max(width, 0.5)}%`,
-                                      backgroundImage: 'repeating-linear-gradient(135deg, transparent, transparent 3px, rgba(255,255,255,0.2) 3px, rgba(255,255,255,0.2) 6px)'
-                                    }}
-                                  />
-                                );
-                              })}
-                            </div>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="text-[10px]">
-                            <p className="font-medium text-rose-400">{sub.name} (Cutoff)</p>
-                            <p>{firstCut?.startMin || 0}m → {lastCut?.endMin || 0}m</p>
-                            <p className="text-muted-foreground">Dipotong: {formatDuration(totalCutMins)} ({totalCutMins} menit)</p>
-                          </TooltipContent>
-                        </Tooltip>
-                        <div className="w-8 text-right flex-shrink-0">
-                          <span className="text-[8px] text-rose-400 tabular-nums">-{formatDuration(totalCutMins)}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Compact Legend */}
-                <div className="flex items-center gap-2 mt-1.5 pt-1 border-t border-border/20">
-                  <div className="flex items-center gap-1">
-                    <div className="w-1.5 h-1.5 rounded-sm bg-gradient-to-r from-primary/40 to-primary/30" />
-                    <span className="text-[7px] text-muted-foreground">Total</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <div className="w-1.5 h-1.5 rounded-sm bg-gradient-to-r from-emerald-500 to-emerald-400" />
-                    <span className="text-[7px] text-muted-foreground">Active</span>
-                  </div>
-                  {showCutoff && (
-                    <div className="flex items-center gap-1">
-                      <div className="w-1.5 h-1.5 rounded-sm bg-gradient-to-r from-rose-500 to-rose-400" />
-                      <span className="text-[7px] text-rose-400">Cutoff</span>
                     </div>
-                  )}
-                </div>
+                  );
+                })}
               </div>
-            </TooltipProvider>
+
+              {/* Compact Legend */}
+              <div className="flex items-center gap-2 mt-1.5 pt-1 border-t border-border/20">
+                <div className="flex items-center gap-1">
+                  <div className="w-1.5 h-1.5 rounded-sm bg-gradient-to-r from-primary/40 to-primary/30" />
+                  <span className="text-[7px] text-muted-foreground">Total</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <div className="w-1.5 h-1.5 rounded-sm bg-gradient-to-r from-emerald-500 to-emerald-400" />
+                  <span className="text-[7px] text-muted-foreground">Active</span>
+                </div>
+                {showCutoff && (
+                  <div className="flex items-center gap-1">
+                    <div className="w-1.5 h-1.5 rounded-sm bg-gradient-to-r from-rose-500 to-rose-400" />
+                    <span className="text-[7px] text-rose-400">Cutoff</span>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         );
       })}
