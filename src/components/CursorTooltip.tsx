@@ -3,9 +3,10 @@ import { useState, useCallback, ReactNode } from 'react';
 interface CursorTooltipProps {
   children: ReactNode;
   content: ReactNode;
+  className?: string;
 }
 
-export function CursorTooltip({ children, content }: CursorTooltipProps) {
+export function CursorTooltip({ children, content, className = '' }: CursorTooltipProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
 
@@ -23,7 +24,7 @@ export function CursorTooltip({ children, content }: CursorTooltipProps) {
 
   return (
     <div
-      className="relative"
+      className={`flex-1 ${className}`}
       onMouseMove={handleMouseMove}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
