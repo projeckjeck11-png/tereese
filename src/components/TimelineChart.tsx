@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { HeadChannel, SubChannelMark } from '@/types';
-import { formatTimeShort, getElapsedMs } from '@/hooks/useStopwatch';
+import { formatTimeShort, getElapsedMs } from '@/lib/timeFormat';
 import { Copy, Check } from 'lucide-react';
 
 interface TimelineChartProps {

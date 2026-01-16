@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { X, Plus, Trash2, Eye, ChevronDown, ChevronRight, Download } from 'lucide-react';
-import { formatTimeShort } from '@/hooks/useStopwatch';
+import { formatTimeShort } from '@/lib/timeFormat';
 import html2canvas from 'html2canvas';
 
 interface TimelineInterval {
