@@ -276,7 +276,7 @@ function TimelineVisualization({
                   </div>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <div className="flex-1 h-4 bg-gradient-to-r from-primary/20 to-primary/10 rounded relative overflow-hidden border border-primary/20 cursor-pointer">
+                      <div className="flex-1 h-6 bg-gradient-to-r from-primary/20 to-primary/10 rounded relative overflow-hidden border border-primary/20 cursor-pointer">
                         <div className="absolute inset-0 bg-gradient-to-r from-primary/30 to-primary/20" />
                         
                         {/* Cutoff overlays */}
@@ -319,8 +319,8 @@ function TimelineVisualization({
                       </div>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <div className="flex-1 h-3.5 bg-secondary/30 rounded relative overflow-hidden border border-border/30 cursor-pointer">
-                            {slicedSegments.map(segment => <div key={segment.id} className="absolute top-0.5 bottom-0.5 bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-sm" style={{
+                          <div className="flex-1 h-5 bg-secondary/30 rounded relative overflow-hidden border border-border/30 cursor-pointer">
+                            {slicedSegments.map(segment => <div key={segment.id} className="absolute top-0.5 bottom-0.5 bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-sm shadow-sm" style={{
                         left: `${Math.max(0, segment.left)}%`,
                         width: `${Math.max(segment.width, 0.5)}%`
                       }} />)}
@@ -339,10 +339,10 @@ function TimelineVisualization({
                         const intStart = timeToMinutes(interval.startTime);
                         const intEnd = timeToMinutes(interval.endTime);
                         return <div key={`markers-${interval.id}`}>
-                                  <div className="absolute top-1/2 -translate-y-1/2 w-0.5 h-0.5 rounded-full bg-white shadow-sm border border-emerald-400" style={{
+                                  <div className="absolute top-1/2 -translate-y-1/2 w-1 h-1 rounded-full bg-white shadow-sm border border-emerald-400" style={{
                             left: `${(intStart - headStartMins) / totalDurationMins * 100}%`
                           }} />
-                                  <div className="absolute top-1/2 -translate-y-1/2 w-0.5 h-0.5 rounded-full bg-white shadow-sm border border-orange-400" style={{
+                                  <div className="absolute top-1/2 -translate-y-1/2 w-1 h-1 rounded-full bg-white shadow-sm border border-orange-400" style={{
                             left: `${(intEnd - headStartMins) / totalDurationMins * 100}%`
                           }} />
                                 </div>;
@@ -375,7 +375,7 @@ function TimelineVisualization({
                       </div>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <div className="flex-1 h-3.5 bg-rose-500/10 rounded relative overflow-hidden border border-rose-500/20 cursor-pointer">
+                          <div className="flex-1 h-5 bg-rose-500/10 rounded relative overflow-hidden border border-rose-500/20 cursor-pointer">
                             {sub.intervals.map(interval => {
                         const intStart = timeToMinutes(interval.startTime);
                         const intEnd = timeToMinutes(interval.endTime);
